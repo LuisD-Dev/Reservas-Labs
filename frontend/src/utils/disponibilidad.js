@@ -1,4 +1,5 @@
 import { validarSolicitud } from "./validacionHorario.js";
+import { formatearHora12 } from "./hora12.js";
 export { hoyComoTexto } from "./validacionHorario.js";
 
 export function validarConsulta(datos, hoy) {
@@ -46,7 +47,7 @@ export function evaluarDisponibilidad(horarios, { fecha, horaInicio, horaFin }, 
     if (cubre) {
         return {
             disponible: true,
-            motivo: `El horario de ${cubre.horaInicio} a ${cubre.horaFin} está libre.`,
+            motivo: `El horario de ${formatearHora12(cubre.horaInicio)} a ${formatearHora12(cubre.horaFin)} está libre.`,
             horariosDelDia,
         };
     }

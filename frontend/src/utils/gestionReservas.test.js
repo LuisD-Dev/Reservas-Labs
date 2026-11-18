@@ -111,6 +111,6 @@ test("la confirmación incluye al responsable cuando el servidor lo informa", ()
     const reserva = { fecha: "2026-11-20", horaInicio: "09:00:00", horaFin: "11:00:00", responsable: "ana" };
     assert.equal(
         mensajeConfirmacionGestion(reserva, "Redes"),
-        "Reserva registrada correctamente. Laboratorio: Redes, Fecha: 2026-11-20, Horario: 09:00 a 11:00. Responsable: ana.");
+        "Reserva registrada correctamente. Laboratorio: Redes, Fecha: 2026-11-20, Horario: 9:00 a. m. – 11:00 a. m. Responsable: ana.");
     assert.equal(mensajeConfirmacionGestion(null), "Reserva registrada correctamente.");
 });

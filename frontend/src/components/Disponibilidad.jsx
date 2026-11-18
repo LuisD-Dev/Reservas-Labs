@@ -1,5 +1,7 @@
 import { filtrarLaboratoriosHabilitados } from "../utils/laboratorios";
 import { useState } from "react";
+import CampoHora from "./CampoHora";
+import AvisoHorario from "./AvisoHorario";
 import "./Formularios.css";
 import "./Disponibilidad.css";
 import { apiFetch } from "../services/api";
@@ -9,10 +11,17 @@ import {
     hoyComoTexto,
     validarConsulta,
 } from "../utils/disponibilidad";
+import { convertirHorasEnTexto, formatearHora12 } from "../utils/hora12";
 
 // HU3 - #38 Pantalla para consultar si un laboratorio está disponible en una
 // fecha y un rango de horas. Recibe la lista de laboratorios que ya cargó la
 // pantalla de Laboratorios y el laboratorio desde el que se abrió.
+
+// El servidor redacta sus mensajes con horas de 24 horas; se muestran en 12 horas.
+function textosEn12Horas(errores) {
+    return Object.fromEntries(Object.entries(errores).map(([campo, mensaje]) =>
+        [campo, Array.isArray(mensaje) ? mensaje.map(convertirHorasEnTexto) : convertirHorasEnTexto(mensaje)]));
+}
 
 function Disponibilidad({ laboratorios = [], laboratorioInicialId, onVolver, onContinuarReserva }) {
     const habilitados = filtrarLaboratoriosHabilitados(laboratorios);
@@ -65,7 +74,7 @@ function Disponibilidad({ laboratorios = [], laboratorioInicialId, onVolver, onC
                 setErrorServidor("Tu usuario no tiene permiso para consultar la disponibilidad.");
             } else if (respuesta.status === 400) {
                 const cuerpo = await respuesta.json();
-                setErrores(cuerpo.errores ?? cuerpo.errors ?? {});
+                setErrores(textosEn12Horas(cuerpo.errores ?? cuerpo.errors ?? {}));
             } else if (!respuesta.ok) {
                 setErrorServidor("No se pudo consultar la disponibilidad. Intenta de nuevo.");
             } else {
@@ -149,44 +158,28 @@ function Disponibilidad({ laboratorios = [], laboratorioInicialId, onVolver, onC
                     {errores.fecha && <span id="disp-error-fecha" className="disp-error" role="alert">{errores.fecha}</span>}
                 </div>
 
-                <div className="disp-campo">
-                    <label htmlFor="disp-inicio">Hora inicial</label>
-                    <input
-                        id="disp-inicio"
-                        aria-invalid={Boolean(errores.horaInicio)}
-                        aria-describedby={errores.horaInicio ? "disp-error-horaInicio" : undefined}
-                        type="time"
-                        value={horaInicio}
-                        disabled={cargando}
-                        onChange={(e) => {
-                            const nuevaHoraInicio = e.target.value;
-                            setHoraInicio(nuevaHoraInicio);
-                            limpiarErrores(
-                                "horaInicio",
-                                ...(horaFin && nuevaHoraInicio && horaFin > nuevaHoraInicio ? ["horaFin"] : [])
-                            );
-                            limpiarResultado();
-                        }}
-                    />
-                    {errores.horaInicio && <span id="disp-error-horaInicio" className="disp-error" role="alert">{errores.horaInicio}</span>}
-                </div>
+                <CampoHora id="disp-inicio" etiqueta="Hora inicial" valor={horaInicio}
+                    disabled={cargando} error={errores.horaInicio} claseError="disp-error"
+                    onChange={(nuevaHoraInicio) => {
+                        setHoraInicio(nuevaHoraInicio);
+                        limpiarErrores(
+                            "horaInicio",
+                            ...(horaFin && nuevaHoraInicio && horaFin > nuevaHoraInicio ? ["horaFin"] : [])
+                        );
+                        limpiarResultado();
+                    }} />
 
-                <div className="disp-campo">
-                    <label htmlFor="disp-fin">Hora final</label>
-                    <input
-                        id="disp-fin"
-                        aria-invalid={Boolean(errores.horaFin)}
-                        aria-describedby={errores.horaFin ? "disp-error-horaFin" : undefined}
-                        type="time"
-                        value={horaFin}
-                        disabled={cargando}
-                        onChange={(e) => {
-                            setHoraFin(e.target.value);
-                            limpiarErrores("horaFin");
-                            limpiarResultado();
-                        }}
-                    />
-                    {errores.horaFin && <span id="disp-error-horaFin" className="disp-error" role="alert">{errores.horaFin}</span>}
+                <CampoHora id="disp-fin" etiqueta="Hora final" valor={horaFin}
+                    disabled={cargando} error={errores.horaFin} claseError="disp-error"
+                    onChange={(nuevaHoraFin) => {
+                        setHoraFin(nuevaHoraFin);
+                        limpiarErrores("horaFin");
+                        limpiarResultado();
+                    }} />
+
+                <div className="disp-campo-ancho">
+                    <AvisoHorario horaInicio={horaInicio} horaFin={horaFin}
+                        ocultarAdvertencia={Boolean(errores.horaFin)} />
                 </div>
 
                 <button type="submit" className="disp-consultar" disabled={cargando}>
@@ -218,8 +211,8 @@ function Disponibilidad({ laboratorios = [], laboratorioInicialId, onVolver, onC
                         {resultado.disponible ? "Disponible" : "No disponible"}
                     </div>
                     <p className="disp-detalle">
-                        {laboratorio?.nombre}, {formatearFecha(consulta.fecha)}, de {consulta.horaInicio} a {consulta.horaFin}.{" "}
-                        {resultado.motivo}
+                        {laboratorio?.nombre}, {formatearFecha(consulta.fecha)}, de {formatearHora12(consulta.horaInicio)} a {formatearHora12(consulta.horaFin)}.{" "}
+                        {convertirHorasEnTexto(resultado.motivo)}
                     </p>
 
                     {resultado.disponible && (
@@ -240,7 +233,7 @@ function Disponibilidad({ laboratorios = [], laboratorioInicialId, onVolver, onC
                         <ul className="disp-horarios">
                             {resultado.horariosDelDia.map((h) => (
                                 <li key={`${h.id}-${h.horaInicio}-${h.horaFin}`}>
-                                    <span>{h.horaInicio} – {h.horaFin}</span>
+                                    <span className="hora-rango">{formatearHora12(h.horaInicio)} – {formatearHora12(h.horaFin)}</span>
                                     <span className={h.estado === "Disponible" ? "disp-chip-si" : "disp-chip-no"}>
                                         {h.estado}
                                     </span>

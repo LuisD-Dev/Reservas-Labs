@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest';
 import GestionReservas from './GestionReservas';
 import { apiFetch } from '../services/api';
 import { fechaFutura, laboratorios, reservasGestion, respuesta } from '../test/fixtures';
+import { elegirHora } from '../test/horas';
 
 // Responde según la ruta, así cada prueba no depende del orden de las peticiones.
 function servidor({ lista = reservasGestion(), crear } = {}) {
@@ -24,8 +25,8 @@ async function completarFormulario(user, { username = 'ana' } = {}) {
     await user.type(screen.getByRole('textbox', { name: 'Usuario responsable' }), username);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Laboratorio' }), '7');
     await user.type(screen.getByLabelText('Fecha'), fechaFutura());
-    await user.type(screen.getByLabelText('Hora inicial'), '09:00');
-    await user.type(screen.getByLabelText('Hora final'), '10:00');
+    await elegirHora(user, 'Hora inicial', '9:00 a. m.');
+    await elegirHora(user, 'Hora final', '10:00 a. m.');
 }
 
 test('carga las reservas de todos los usuarios con responsable, laboratorio y estado', async () => {
@@ -195,7 +196,7 @@ test('registra una reserva a nombre de otro usuario, cierra el formulario y reca
     expect(JSON.parse(opciones.body)).toEqual({
         username: 'ana', laboratorioId: 7, fecha: fechaFutura(), horaInicio: '09:00:00', horaFin: '10:00:00',
     });
-    expect(screen.getByText(`Reserva registrada correctamente. Laboratorio: Software, Fecha: ${fechaFutura()}, Horario: 09:00 a 10:00. Responsable: ana.`))
+    expect(screen.getByText(`Reserva registrada correctamente. Laboratorio: Software, Fecha: ${fechaFutura()}, Horario: 9:00 a. m. – 10:00 a. m. Responsable: ana.`))
         .toHaveFocus();
     await waitFor(() => expect(cargasDeLista()).toBe(2));
 });

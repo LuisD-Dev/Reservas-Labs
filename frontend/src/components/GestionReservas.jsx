@@ -23,6 +23,8 @@ import {
     mensajeErrorGestion,
     validarReservaGestion,
 } from "../utils/gestionReservas";
+import CampoHora from "./CampoHora";
+import AvisoHorario from "./AvisoHorario";
 import "./Formularios.css";
 import "./Reserva.css";
 import "./MisReservas.css";
@@ -168,24 +170,17 @@ function FormularioNuevaReserva({ onRegistrada, onCerrar }) {
                     {errores.fecha && <span className="reserva-error" id="error-gestion-fecha" role="alert">{errores.fecha}</span>}
                 </div>
 
-                <div className="reserva-campo">
-                    <label htmlFor="gestion-horaInicio">Hora inicial</label>
-                    <input id="gestion-horaInicio" type="time" value={datos.horaInicio}
-                        disabled={bloqueado} required
-                        aria-invalid={Boolean(errores.horaInicio)}
-                        aria-describedby={errores.horaInicio ? "error-gestion-horaInicio" : undefined}
-                        onChange={(e) => cambiar("horaInicio", e.target.value)} />
-                    {errores.horaInicio && <span className="reserva-error" id="error-gestion-horaInicio" role="alert">{errores.horaInicio}</span>}
-                </div>
+                <CampoHora id="gestion-horaInicio" etiqueta="Hora inicial" valor={datos.horaInicio}
+                    disabled={bloqueado} error={errores.horaInicio} claseError="reserva-error"
+                    onChange={(valor) => cambiar("horaInicio", valor)} />
 
-                <div className="reserva-campo">
-                    <label htmlFor="gestion-horaFin">Hora final</label>
-                    <input id="gestion-horaFin" type="time" value={datos.horaFin}
-                        disabled={bloqueado} required
-                        aria-invalid={Boolean(errores.horaFin)}
-                        aria-describedby={errores.horaFin ? "error-gestion-horaFin" : undefined}
-                        onChange={(e) => cambiar("horaFin", e.target.value)} />
-                    {errores.horaFin && <span className="reserva-error" id="error-gestion-horaFin" role="alert">{errores.horaFin}</span>}
+                <CampoHora id="gestion-horaFin" etiqueta="Hora final" valor={datos.horaFin}
+                    disabled={bloqueado} error={errores.horaFin} claseError="reserva-error"
+                    onChange={(valor) => cambiar("horaFin", valor)} />
+
+                <div className="reserva-ancho">
+                    <AvisoHorario horaInicio={datos.horaInicio} horaFin={datos.horaFin}
+                        ocultarAdvertencia={Boolean(errores.horaFin)} />
                 </div>
 
                 <div className="gestion-nueva-botones reserva-ancho">
@@ -412,7 +407,7 @@ function GestionReservas({ onVolver }) {
                                                     <td>{reserva.nombreLaboratorio}</td>
                                                     <td>{fecha}</td>
                                                     <td>
-                                                        {formatearHoraReserva(reserva.horaInicio)} a {formatearHoraReserva(reserva.horaFin)}
+                                                        <span className="hora-rango">{formatearHoraReserva(reserva.horaInicio)} – {formatearHoraReserva(reserva.horaFin)}</span>
                                                     </td>
                                                     <td>
                                                         <span className={`mis-reservas-estado mis-reservas-estado--${tipo}`}>

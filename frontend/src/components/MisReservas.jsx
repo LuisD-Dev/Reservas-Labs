@@ -41,7 +41,7 @@ function TablaReservas({ titulo, reservas, vacio, onCancelar, cancelandoId }) {
                                         <td>{reserva.nombreLaboratorio}</td>
                                         <td>{fecha}</td>
                                         <td>
-                                            {formatearHoraReserva(reserva.horaInicio)} a {formatearHoraReserva(reserva.horaFin)}
+                                            <span className="hora-rango">{formatearHoraReserva(reserva.horaInicio)} – {formatearHoraReserva(reserva.horaFin)}</span>
                                         </td>
                                         <td>
                                             <span className={`mis-reservas-estado mis-reservas-estado--${tipo}`}>

@@ -4,14 +4,15 @@ import { expect, test } from 'vitest';
 import Reserva from './Reserva';
 import { apiFetch } from '../services/api';
 import { fechaFutura, laboratorios, respuesta } from '../test/fixtures';
+import { elegirHora } from '../test/horas';
 
 const usuario = { usuarioId: 3, nombre: 'Ana Responsable' };
 
 async function completar(user) {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Laboratorio' }), '7');
     await user.type(screen.getByLabelText('Fecha'), fechaFutura());
-    await user.type(screen.getByLabelText('Hora inicial'), '09:00');
-    await user.type(screen.getByLabelText('Hora final'), '10:00');
+    await elegirHora(user, 'Hora inicial', '9:00 a. m.');
+    await elegirHora(user, 'Hora final', '10:00 a. m.');
 }
 
 test('carga directa usa query filtrada y mantiene el POST de solo cuatro campos', async () => {

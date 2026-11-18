@@ -55,3 +55,14 @@ test('presenta el error de autenticación del servidor mediante una alerta', asy
     expect(await screen.findByRole('alert')).toHaveTextContent('Cuenta bloqueada temporalmente.');
     expect(onLoginExitoso).not.toHaveBeenCalled();
 });
+
+test('advierte cuando Bloq Mayús está activado en la contraseña', async () => {
+    render(<Login />);
+    const campo = screen.getByLabelText('Contraseña');
+    campo.focus();
+    const { fireEvent } = await import('@testing-library/react');
+    fireEvent.keyDown(campo, { key: 'A', modifierCapsLock: true });
+    expect(screen.getByText(/Bloq Mayús está activada/)).toBeInTheDocument();
+    fireEvent.blur(campo);
+    expect(screen.queryByText(/Bloq Mayús está activada/)).not.toBeInTheDocument();
+});
