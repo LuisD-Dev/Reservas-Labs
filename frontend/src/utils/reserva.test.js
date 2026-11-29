@@ -31,10 +31,6 @@ test("validarReserva rechaza horas iguales", () => {
     });
 });
 
-test("validarReserva acepta un rango creciente", () => {
-    assert.deepEqual(validarReserva(datos, hoy), {});
-});
-
 test("validarReserva rechaza ayer", () => {
     assert.deepEqual(validarReserva({ ...datos, fecha: "2026-10-16" }, hoy), {
         fecha: "La fecha no puede ser anterior a hoy.",

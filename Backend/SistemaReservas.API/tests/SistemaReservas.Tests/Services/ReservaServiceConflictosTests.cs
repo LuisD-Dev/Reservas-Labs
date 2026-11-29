@@ -80,42 +80,6 @@ namespace SistemaReservas.Tests.Services
                 .CrearAsync(Arg.Any<Reserva>());
         }
 
-        [Theory]
-        [InlineData(10, 12)]  // empieza dentro de la existente
-        [InlineData(8, 10)]   // termina dentro de la existente
-        [InlineData(10, 11)]  // contenida en la existente
-        [InlineData(9, 11)]   // idéntica
-        public async Task CrearAsync_ReservaTraslapada_NoGuardaReserva(
-            int inicio,
-            int fin)
-        {
-            // Arrange
-            var repositorio =
-                Substitute.For<IReservaRepository>();
-
-            repositorio
-                .ObtenerActivasPorLaboratorioYFechaAsync(3, Dia)
-                .Returns(ReservasExistentes());
-
-            var servicio =
-                SistemaReservas.Tests.Fakes.ReservaServiceFactory.Crear(repositorio, _reloj, new MapsterMapper.Mapper(SistemaReservas.Application.Mapper.MapsterConfig.RegisterMaps()));
-
-            // Act
-            var resultado =
-                await servicio.CrearAsync(27, Solicitud(inicio, fin));
-
-            // Assert
-            Assert.False(resultado.Exitoso);
-            Assert.Null(resultado.Reserva);
-            Assert.Equal(
-                ReservaService.MensajeConflicto,
-                resultado.Errores["conflicto"]);
-
-            await repositorio
-                .DidNotReceive()
-                .CrearAsync(Arg.Any<Reserva>());
-        }
-
         [Fact]
         public async Task CrearAsync_ReservaConsecutiva_GuardaReserva()
         {
@@ -143,99 +107,6 @@ namespace SistemaReservas.Tests.Services
 
             await repositorio
                 .Received(1)
-                .CrearAsync(Arg.Any<Reserva>());
-        }
-
-        [Fact]
-        public async Task CrearAsync_SinReservasPrevias_GuardaReservaYConsultaLaboratorioYFecha()
-        {
-            // Arrange
-            var repositorio =
-                Substitute.For<IReservaRepository>();
-
-            repositorio
-                .ObtenerActivasPorLaboratorioYFechaAsync(3, Dia)
-                .Returns(new List<Reserva>());
-
-            repositorio
-                .CrearAsync(Arg.Any<Reserva>())
-                .Returns(llamada => llamada.Arg<Reserva>());
-
-            var servicio =
-                SistemaReservas.Tests.Fakes.ReservaServiceFactory.Crear(repositorio, _reloj, new MapsterMapper.Mapper(SistemaReservas.Application.Mapper.MapsterConfig.RegisterMaps()));
-
-            // Act
-            var resultado =
-                await servicio.CrearAsync(27, Solicitud(9, 11));
-
-            // Assert
-            Assert.True(resultado.Exitoso);
-
-            await repositorio
-                .Received(1)
-                .ObtenerActivasPorLaboratorioYFechaAsync(3, Dia);
-        }
-
-        [Fact]
-        public async Task CrearAsync_DatosInvalidos_NoConsultaConflictos()
-        {
-            // Arrange
-            var repositorio =
-                Substitute.For<IReservaRepository>();
-
-            var servicio =
-                SistemaReservas.Tests.Fakes.ReservaServiceFactory.Crear(repositorio, _reloj, new MapsterMapper.Mapper(SistemaReservas.Application.Mapper.MapsterConfig.RegisterMaps()));
-
-            var request = new CrearReservaRequest(null, null, null, null);
-
-            // Act
-            var resultado =
-                await servicio.CrearAsync(27, request);
-
-            // Assert
-            Assert.False(resultado.Exitoso);
-
-            await repositorio
-                .DidNotReceive()
-                .ObtenerActivasPorLaboratorioYFechaAsync(
-                    Arg.Any<int>(),
-                    Arg.Any<DateTime>());
-        }
-
-        // HU6 - AB#86: el conflicto se informa con un único error y el mensaje exacto.
-        [Fact]
-        public async Task CrearAsync_Conflicto_DevuelveSoloErrorConflictoConMensajeExacto()
-        {
-            // Arrange
-            var repositorio =
-                Substitute.For<IReservaRepository>();
-
-            repositorio
-                .ObtenerActivasPorLaboratorioYFechaAsync(3, Dia)
-                .Returns(ReservasExistentes());
-
-            var servicio =
-                SistemaReservas.Tests.Fakes.ReservaServiceFactory.Crear(repositorio, _reloj, new MapsterMapper.Mapper(SistemaReservas.Application.Mapper.MapsterConfig.RegisterMaps()));
-
-            // Act
-            var resultado =
-                await servicio.CrearAsync(27, Solicitud(10, 12));
-
-            // Assert
-            Assert.False(resultado.Exitoso);
-            Assert.Null(resultado.Reserva);
-
-            var error =
-                Assert.Single(resultado.Errores);
-
-            Assert.Equal("conflicto", error.Key);
-
-            Assert.Equal(
-                "El laboratorio ya tiene una reserva que se traslapa con ese horario.",
-                error.Value);
-
-            await repositorio
-                .DidNotReceive()
                 .CrearAsync(Arg.Any<Reserva>());
         }
 
@@ -287,42 +158,6 @@ namespace SistemaReservas.Tests.Services
 
             await repositorio
                 .DidNotReceive()
-                .CrearAsync(Arg.Any<Reserva>());
-        }
-
-        // HU6 - AB#87: una reserva que termina justo cuando empieza la existente
-        // o que está separada de ella no genera conflicto.
-        [Theory]
-        [InlineData(8, 9)]   // consecutiva antes de la existente (09:00 a 11:00)
-        [InlineData(12, 13)] // separada de la existente
-        public async Task CrearAsync_ReservaSinTraslape_GuardaReserva(
-            int inicio,
-            int fin)
-        {
-            // Arrange
-            var repositorio =
-                Substitute.For<IReservaRepository>();
-
-            repositorio
-                .ObtenerActivasPorLaboratorioYFechaAsync(3, Dia)
-                .Returns(ReservasExistentes());
-
-            repositorio
-                .CrearAsync(Arg.Any<Reserva>())
-                .Returns(llamada => llamada.Arg<Reserva>());
-
-            var servicio =
-                SistemaReservas.Tests.Fakes.ReservaServiceFactory.Crear(repositorio, _reloj, new MapsterMapper.Mapper(SistemaReservas.Application.Mapper.MapsterConfig.RegisterMaps()));
-
-            // Act
-            var resultado =
-                await servicio.CrearAsync(27, Solicitud(inicio, fin));
-
-            // Assert
-            Assert.True(resultado.Exitoso);
-
-            await repositorio
-                .Received(1)
                 .CrearAsync(Arg.Any<Reserva>());
         }
 

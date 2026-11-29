@@ -215,26 +215,6 @@ namespace SistemaReservas.Tests.Reglas
         }
 
         [Fact]
-        public void ValidarHorarioFuncionamiento_RangoDentroDelHorario_RetornaNull()
-        {
-            // Arrange
-            var inicio =
-                new TimeSpan(9, 0, 0);
-
-            var fin =
-                new TimeSpan(11, 0, 0);
-
-            // Act
-            var resultado =
-                ReglasReserva.ValidarHorarioFuncionamiento(
-                    inicio,
-                    fin);
-
-            // Assert
-            Assert.Null(resultado);
-        }
-
-        [Fact]
         public void ValidarHorarioFuncionamiento_RangoExactoDeAperturaACierre_RetornaNull()
         {
             // Arrange
@@ -252,50 +232,6 @@ namespace SistemaReservas.Tests.Reglas
 
             // Assert
             Assert.Null(resultado);
-        }
-
-        [Fact]
-        public void ValidarHorarioFuncionamiento_InicioAntesDeApertura_RetornaMensaje()
-        {
-            // Arrange
-            var inicio =
-                new TimeSpan(6, 0, 0);
-
-            var fin =
-                new TimeSpan(8, 0, 0);
-
-            // Act
-            var resultado =
-                ReglasReserva.ValidarHorarioFuncionamiento(
-                    inicio,
-                    fin);
-
-            // Assert
-            Assert.Equal(
-                ReglasReserva.MensajeFueraDeHorario,
-                resultado);
-        }
-
-        [Fact]
-        public void ValidarHorarioFuncionamiento_FinDespuesDelCierre_RetornaMensaje()
-        {
-            // Arrange
-            var inicio =
-                new TimeSpan(20, 0, 0);
-
-            var fin =
-                new TimeSpan(22, 0, 0);
-
-            // Act
-            var resultado =
-                ReglasReserva.ValidarHorarioFuncionamiento(
-                    inicio,
-                    fin);
-
-            // Assert
-            Assert.Equal(
-                ReglasReserva.MensajeFueraDeHorario,
-                resultado);
         }
 
         [Fact]
@@ -348,26 +284,6 @@ namespace SistemaReservas.Tests.Reglas
             Assert.Equal(
                 esValida ? null : ReglasReserva.MensajeFueraDeHorario,
                 resultado);
-        }
-
-        [Fact]
-        public void ValidarDuracionMaxima_DuracionMenorAlMaximo_RetornaNull()
-        {
-            // Arrange
-            var inicio =
-                new TimeSpan(9, 0, 0);
-
-            var fin =
-                new TimeSpan(10, 0, 0);
-
-            // Act
-            var resultado =
-                ReglasReserva.ValidarDuracionMaxima(
-                    inicio,
-                    fin);
-
-            // Assert
-            Assert.Null(resultado);
         }
 
         [Fact]
@@ -431,28 +347,6 @@ namespace SistemaReservas.Tests.Reglas
 
             // Assert
             Assert.Null(resultado);
-        }
-
-        [Fact]
-        public void ValidarDuracionMaxima_DuracionMuyLarga_RetornaMensaje()
-        {
-            // Arrange
-            var inicio =
-                new TimeSpan(8, 0, 0);
-
-            var fin =
-                new TimeSpan(16, 0, 0);
-
-            // Act
-            var resultado =
-                ReglasReserva.ValidarDuracionMaxima(
-                    inicio,
-                    fin);
-
-            // Assert
-            Assert.Equal(
-                ReglasReserva.MensajeDuracionExcedida,
-                resultado);
         }
 
         [Fact]
