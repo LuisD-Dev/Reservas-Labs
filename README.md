@@ -339,9 +339,9 @@ y disponible, y el análisis usa la conexión de servicio `SonarQubeCloud`. Para
 validar PR antes de integrar, configura **Build validation** en la rama de destino.
 
 Para añadir la integración con SQL Server, los recorridos HTTP y k6, inicia una
-ejecución manual y activa `ejecutarSuitesComplementarias`. Esa ejecución usa
-Ubuntu hospedado por Microsoft y requiere que la organización tenga capacidad
-para agentes hospedados.
+ejecución manual y activa `ejecutarSuitesComplementarias`. El trabajo adicional
+corre en Ubuntu hospedado por Microsoft, en paralelo con el trabajo de Windows.
+Requiere que la organización tenga capacidad para agentes hospedados.
 
 Los recorridos funcionales comprueban roles, reservas, confirmación local de
 correo, reinicio de la API y cancelación. Usan SQL Server en Docker con una base
