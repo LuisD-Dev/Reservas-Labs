@@ -12,10 +12,7 @@ parameters:
     default: false
 
 pool:
-  ${{ if eq(parameters.ejecutarSuitesComplementarias, true) }}:
-    vmImage: 'ubuntu-24.04'
-  ${{ else }}:
-    name: 'Default'
+  name: 'Default'
 
 variables:
   frontendDirectory: 'frontend'
@@ -27,133 +24,159 @@ variables:
   sonarProjectKey: 'mazunigaal_Laboratorio-OBLD'
   sonarProjectName: 'Laboratorio OBLD'
 
-steps:
-  - checkout: self
-    clean: true
-    fetchDepth: 0
+jobs:
+  - job: ValidarWindows
+    displayName: 'Compilar, probar y analizar el proyecto en Windows'
+    steps:
+      - checkout: self
+        clean: true
+        fetchDepth: 0
 
-  - task: UseDotNet@2
-    displayName: 'Instalar SDK .NET 10'
-    inputs:
-      packageType: 'sdk'
-      version: '10.0.x'
+      - task: UseDotNet@2
+        displayName: 'Instalar SDK .NET 10'
+        inputs:
+          packageType: 'sdk'
+          version: '10.0.x'
 
-  - task: SonarCloudPrepare@4.3.1
-    displayName: 'SonarQube: preparar configuración del análisis'
-    inputs:
-      SonarCloud: 'SonarQubeCloud'
-      organization: '$(sonarOrganization)'
-      scannerMode: 'dotnet'
-      projectKey: '$(sonarProjectKey)'
-      projectName: '$(sonarProjectName)'
-      extraProperties: |
-        sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/TestResults/**/coverage.opencover.xml
-        sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/TestResults/backend.trx
-        sonar.coverage.exclusions=**/Program.cs,**/Migrations/**,**/*Seeder.cs,frontend/**
-        sonar.exclusions=**/Migrations/**
+      - task: SonarCloudPrepare@4.3.1
+        displayName: 'SonarQube: preparar configuración del análisis'
+        inputs:
+          SonarCloud: 'SonarQubeCloud'
+          organization: '$(sonarOrganization)'
+          scannerMode: 'dotnet'
+          projectKey: '$(sonarProjectKey)'
+          projectName: '$(sonarProjectName)'
+          extraProperties: |
+            sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/TestResults/**/coverage.opencover.xml
+            sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/TestResults/backend.trx
+            sonar.coverage.exclusions=**/Program.cs,**/Migrations/**,**/*Seeder.cs,frontend/**
+            sonar.exclusions=**/Migrations/**
 
-  - script: dotnet restore "$(solution)"
-    displayName: 'Restaurar dependencias de .NET'
+      - script: dotnet restore "$(solution)"
+        displayName: 'Restaurar dependencias de .NET'
 
-  - script: dotnet build "$(solution)" --configuration "$(buildConfiguration)" --no-restore
-    displayName: 'Compilar backend en Release'
+      - script: dotnet build "$(solution)" --configuration "$(buildConfiguration)" --no-restore
+        displayName: 'Compilar backend en Release'
 
-  - script: >
-      dotnet test "$(testProject)"
-      --configuration "$(buildConfiguration)" --no-build --no-restore
-      --logger "trx;LogFileName=backend.trx"
-      --results-directory "$(Agent.TempDirectory)/TestResults"
-      --collect "XPlat Code Coverage"
-      -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
-    displayName: 'Ejecutar pruebas de backend con cobertura OpenCover'
-
-  - task: PublishTestResults@2
-    displayName: 'Publicar resultados del backend'
-    condition: succeededOrFailed()
-    inputs:
-      testResultsFormat: 'VSTest'
-      testResultsFiles: 'backend.trx'
-      searchFolder: '$(Agent.TempDirectory)/TestResults'
-      failTaskOnFailedTests: true
-      failTaskOnMissingResultsFile: true
-      failTaskOnFailureToPublishResults: true
-      publishRunAttachments: true
-      testRunTitle: 'Reservas-Labs - $(Build.BuildNumber)'
-
-  - task: SonarCloudAnalyze@4.3.1
-    displayName: 'SonarQube: ejecutar análisis de código'
-
-  - task: SonarCloudPublish@4.3.1
-    displayName: 'SonarQube: publicar resultado del Quality Gate'
-    inputs:
-      pollingTimeoutSec: '300'
-
-  - task: NodeTool@0
-    displayName: 'Instalar Node.js 22'
-    inputs:
-      versionSpec: '22.x'
-
-  - script: npm ci --ignore-scripts
-    displayName: 'Restaurar dependencias del frontend'
-    workingDirectory: '$(frontendDirectory)'
-
-  - script: npm test
-    displayName: 'Ejecutar pruebas unitarias y de componentes del frontend'
-    workingDirectory: '$(frontendDirectory)'
-
-  - script: npm run lint
-    displayName: 'Validar lint del frontend'
-    workingDirectory: '$(frontendDirectory)'
-
-  - script: npm run build
-    displayName: 'Compilar frontend'
-    workingDirectory: '$(frontendDirectory)'
-
-  - ${{ if eq(parameters.ejecutarSuitesComplementarias, true) }}:
       - script: >
-          dotnet test "$(integrationProject)"
+          dotnet test "$(testProject)"
           --configuration "$(buildConfiguration)" --no-build --no-restore
-          --logger "trx;LogFileName=sql-server.trx"
+          --logger "trx;LogFileName=backend.trx"
           --results-directory "$(Agent.TempDirectory)/TestResults"
-        displayName: 'Ejecutar pruebas de integración de SQL Server'
+          --collect "XPlat Code Coverage"
+          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+        displayName: 'Ejecutar pruebas de backend con cobertura OpenCover'
 
       - task: PublishTestResults@2
-        displayName: 'Publicar resultados de integración de SQL Server'
+        displayName: 'Publicar resultados del backend'
         condition: succeededOrFailed()
         inputs:
           testResultsFormat: 'VSTest'
-          testResultsFiles: 'sql-server.trx'
+          testResultsFiles: 'backend.trx'
           searchFolder: '$(Agent.TempDirectory)/TestResults'
           failTaskOnFailedTests: true
           failTaskOnMissingResultsFile: true
           failTaskOnFailureToPublishResults: true
           publishRunAttachments: true
-          testRunTitle: 'Reservas-Labs - Integración de SQL Server'
+          testRunTitle: 'Reservas-Labs - $(Build.BuildNumber)'
 
-      - bash: |
-          set -e
-          mkdir -p "$RESERVAS_RESULTADOS"
-          echo '##vso[task.setvariable variable=publicarFlujosDocker]true'
-          bash tests/functional/run-ci.sh
-        displayName: 'Probar los flujos principales y k6 con una base desechable'
-        env:
-          RESERVAS_RESULTADOS: '$(Agent.TempDirectory)/ReservasCI'
+      - task: SonarCloudAnalyze@4.3.1
+        displayName: 'SonarQube: ejecutar análisis de código'
 
-      - task: PublishTestResults@2
-        displayName: 'Publicar resultados de los flujos y k6'
-        condition: and(succeededOrFailed(), eq(variables['publicarFlujosDocker'], 'true'))
+      - task: SonarCloudPublish@4.3.1
+        displayName: 'SonarQube: publicar resultado del Quality Gate'
         inputs:
-          testResultsFormat: 'JUnit'
-          testResultsFiles: 'funcionales.xml'
-          searchFolder: '$(Agent.TempDirectory)/ReservasCI'
-          failTaskOnFailedTests: true
-          failTaskOnFailureToPublishResults: true
-          publishRunAttachments: true
-          testRunTitle: 'Reservas-Labs - Flujos funcionales y k6'
+          pollingTimeoutSec: '300'
 
-      - task: PublishPipelineArtifact@1
-        displayName: 'Publicar diagnóstico de la API, SQL Server y k6'
-        condition: and(succeededOrFailed(), eq(variables['publicarFlujosDocker'], 'true'))
+      - task: NodeTool@0
+        displayName: 'Instalar Node.js 22'
         inputs:
-          targetPath: '$(Agent.TempDirectory)/ReservasCI'
-          artifact: 'reservas-ci'
+          versionSpec: '22.x'
+
+      - script: npm ci --ignore-scripts
+        displayName: 'Restaurar dependencias del frontend'
+        workingDirectory: '$(frontendDirectory)'
+
+      - script: npm test
+        displayName: 'Ejecutar pruebas unitarias y de componentes del frontend'
+        workingDirectory: '$(frontendDirectory)'
+
+      - script: npm run lint
+        displayName: 'Validar lint del frontend'
+        workingDirectory: '$(frontendDirectory)'
+
+      - script: npm run build
+        displayName: 'Compilar frontend'
+        workingDirectory: '$(frontendDirectory)'
+
+  - ${{ if eq(parameters.ejecutarSuitesComplementarias, true) }}:
+      - job: ValidarDocker
+        displayName: 'Validar SQL Server, flujos HTTP y k6 en Ubuntu'
+        dependsOn: []
+        pool:
+          vmImage: 'ubuntu-24.04'
+        steps:
+          - checkout: self
+            clean: true
+
+          - task: UseDotNet@2
+            displayName: 'Instalar SDK .NET 10'
+            inputs:
+              packageType: 'sdk'
+              version: '10.0.x'
+
+          - task: NodeTool@0
+            displayName: 'Instalar Node.js 22'
+            inputs:
+              versionSpec: '22.x'
+
+          - script: dotnet build "$(solution)" --configuration "$(buildConfiguration)"
+            displayName: 'Compilar backend en Release'
+
+          - script: >
+              dotnet test "$(integrationProject)"
+              --configuration "$(buildConfiguration)" --no-build --no-restore
+              --logger "trx;LogFileName=sql-server.trx"
+              --results-directory "$(Agent.TempDirectory)/TestResults"
+            displayName: 'Ejecutar pruebas de integración de SQL Server'
+
+          - task: PublishTestResults@2
+            displayName: 'Publicar resultados de integración de SQL Server'
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: 'VSTest'
+              testResultsFiles: 'sql-server.trx'
+              searchFolder: '$(Agent.TempDirectory)/TestResults'
+              failTaskOnFailedTests: true
+              failTaskOnMissingResultsFile: true
+              failTaskOnFailureToPublishResults: true
+              publishRunAttachments: true
+              testRunTitle: 'Reservas-Labs - Integración de SQL Server'
+
+          - bash: |
+              set -e
+              mkdir -p "$RESERVAS_RESULTADOS"
+              echo '##vso[task.setvariable variable=publicarFlujosDocker]true'
+              bash tests/functional/run-ci.sh
+            displayName: 'Probar los flujos principales y k6 con una base desechable'
+            env:
+              RESERVAS_RESULTADOS: '$(Agent.TempDirectory)/ReservasCI'
+
+          - task: PublishTestResults@2
+            displayName: 'Publicar resultados de los flujos y k6'
+            condition: and(succeededOrFailed(), eq(variables['publicarFlujosDocker'], 'true'))
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: 'funcionales.xml'
+              searchFolder: '$(Agent.TempDirectory)/ReservasCI'
+              failTaskOnFailedTests: true
+              failTaskOnFailureToPublishResults: true
+              publishRunAttachments: true
+              testRunTitle: 'Reservas-Labs - Flujos funcionales y k6'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publicar diagnóstico de la API, SQL Server y k6'
+            condition: and(succeededOrFailed(), eq(variables['publicarFlujosDocker'], 'true'))
+            inputs:
+              targetPath: '$(Agent.TempDirectory)/ReservasCI'
+              artifact: 'reservas-ci'
