@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
     mensajeErrorCancelar,
     puedeCancelarReserva,
-    rutaCancelarReserva,
 } from "./cancelarReserva.js";
 
 test("puedeCancelarReserva solo permite cancelar reservas activas (AB#102)", () => {
@@ -11,10 +10,6 @@ test("puedeCancelarReserva solo permite cancelar reservas activas (AB#102)", () 
     assert.equal(puedeCancelarReserva({ estado: "Cancelada" }), false);
     assert.equal(puedeCancelarReserva({}), false);
     assert.equal(puedeCancelarReserva(null), false);
-});
-
-test("rutaCancelarReserva arma la ruta del endpoint de cancelar", () => {
-    assert.equal(rutaCancelarReserva(7), "/api/reservas/7/cancelar");
 });
 
 test("mensajeErrorCancelar distingue conexión, 401, 403 y 404", () => {

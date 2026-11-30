@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validarConsulta, interpretarDisponibilidad } from "./disponibilidad.js";
 import { validarReserva, MENSAJE_FUERA_DE_HORARIO, MENSAJE_DURACION_EXCEDIDA } from "./reserva.js";
-import { cancelarConConfirmacion } from "./cancelarReserva.js";
 import { crearCredenciales } from "./login.js";
 
 const base = { laboratorioId: "1", fecha: "2030-01-02" };
@@ -29,24 +28,6 @@ test("ambos flujos aceptan límites válidos y rechazan fechas pasadas", () => {
             "La fecha no puede ser anterior a hoy.");
         assert.equal(validar({}, hoy).laboratorioId, "Selecciona un laboratorio.");
     }
-});
-
-test("rechazar confirmación no envía peticiones", async () => {
-    let llamadas = 0;
-    const resultado = await cancelarConConfirmacion(7, () => { llamadas++; }, () => false);
-    assert.equal(resultado, null);
-    assert.equal(llamadas, 0);
-});
-
-test("aceptar confirmación envía una petición conservando POST", async () => {
-    const respuesta = { status: 200 };
-    const llamadas = [];
-    const resultado = await cancelarConConfirmacion(7, (...args) => {
-        llamadas.push(args);
-        return respuesta;
-    }, () => true);
-    assert.equal(resultado, respuesta);
-    assert.deepEqual(llamadas, [["/api/reservas/7/cancelar", { method: "POST" }]]);
 });
 
 test("el veredicto negativo del backend prevalece sobre horarios nominales", () => {

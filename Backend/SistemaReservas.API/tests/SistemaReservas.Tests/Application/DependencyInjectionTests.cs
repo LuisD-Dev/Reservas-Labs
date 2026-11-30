@@ -8,7 +8,7 @@ namespace SistemaReservas.Tests.Application
     public class DependencyInjectionTests
     {
         [Fact]
-        public void AddApplication_RegistraCincoCasosDeUsoScopedYMapper()
+        public void AddApplication_RegistraCasosDeUsoScopedYMapper()
         {
             var services = new ServiceCollection();
 
@@ -21,7 +21,9 @@ namespace SistemaReservas.Tests.Application
                 [typeof(ILaboratorioService)] = typeof(LaboratorioService),
                 [typeof(IDisponibilidadService)] = typeof(DisponibilidadService),
                 [typeof(IVerificacionDisponibilidadService)] = typeof(VerificacionDisponibilidadService),
-                [typeof(IReservaService)] = typeof(ReservaService)
+                [typeof(IReservaService)] = typeof(ReservaService),
+                [typeof(IUsuarioAdministracionService)] = typeof(UsuarioAdministracionService),
+                [typeof(IHorarioAdminService)] = typeof(HorarioAdminService)
             };
             // Lista cerrada: no admite registros de persistencia, hashing, JWT ni reloj.
             Assert.Equal(esperados.Count + 2, services.Count);

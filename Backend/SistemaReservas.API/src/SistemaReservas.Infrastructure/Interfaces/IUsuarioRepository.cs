@@ -6,6 +6,10 @@ namespace SistemaReservas.Infrastructure.Interfaces
     // que usa el login (HU1). AuthService depende de esta interfaz.
     public interface IUsuarioRepository
     {
+        // Devuelve false cuando el índice único rechaza el username.
+        // El resultado también protege contra dos altas concurrentes.
+        Task<bool> CrearAsync(Usuario usuario);
+
         // Devuelve null si no existe un usuario con ese username.
         Task<Usuario?> ObtenerPorUsernameAsync(string username);
 

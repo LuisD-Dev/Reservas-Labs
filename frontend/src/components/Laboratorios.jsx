@@ -8,8 +8,9 @@ import {
     reemplazarLaboratorio,
     rutaEstadoLaboratorio,
 } from "../utils/laboratorios";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../services/api";
+import AltaLaboratorio from "./AltaLaboratorio";
 import "./Laboratorios.css";
 
 // si la API responde 401, cierra la sesion por su cuenta.
@@ -21,11 +22,16 @@ function claseEstado(estado) {
     return "estado-otro";
 }
 
-function Laboratorios({ onVolver, onConsultarDisponibilidad, esAdministrador = false }) {
+function Laboratorios({ onVolver, onConsultarDisponibilidad, onConfigurarHorarios, esAdministrador = false }) {
     const [laboratorios, setLaboratorios] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
     const [busqueda, setBusqueda] = useState("");
+    const [mostrarAlta, setMostrarAlta] = useState(false);
+    const [laboratorioCreado, setLaboratorioCreado] = useState(null);
+    const botonAlta = useRef(null);
+    const botonConfigurar = useRef(null);
+    const devolverFoco = useRef(false);
     // HU9 - AB#111 y AB#112: cambio de estado por el administrador.
     const [cambiandoId, setCambiandoId] = useState(null);
     const [mensajeEstado, setMensajeEstado] = useState("");
@@ -72,6 +78,13 @@ function Laboratorios({ onVolver, onConsultarDisponibilidad, esAdministrador = f
         };
     }, []);
 
+    useEffect(() => {
+        if (!mostrarAlta && devolverFoco.current) {
+            (botonConfigurar.current ?? botonAlta.current)?.focus();
+            devolverFoco.current = false;
+        }
+    }, [mostrarAlta]);
+
     // HU9 - AB#111 y AB#112: alterna el estado y muestra el valor que devuelve el servidor.
     async function cambiarEstado(lab) {
         if (cambiandoId !== null) return;
@@ -101,6 +114,26 @@ function Laboratorios({ onVolver, onConsultarDisponibilidad, esAdministrador = f
         }
     }
 
+    function abrirAlta() {
+        setMostrarAlta(true);
+        setLaboratorioCreado(null);
+        setMensajeEstado("");
+        setErrorEstado("");
+    }
+
+    function incorporarLaboratorio(laboratorio) {
+        setLaboratorios((actuales) => [...actuales.filter((lab) => lab.id !== laboratorio.id), laboratorio]
+            .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")));
+        setBusqueda("");
+        setLaboratorioCreado(laboratorio);
+        cerrarAlta();
+    }
+
+    function cerrarAlta() {
+        devolverFoco.current = true;
+        setMostrarAlta(false);
+    }
+
     const texto = busqueda.trim().toLowerCase();
     const visibles = laboratorios.filter(
         (lab) =>
@@ -119,14 +152,36 @@ function Laboratorios({ onVolver, onConsultarDisponibilidad, esAdministrador = f
                 <p>Consulta la ubicación, la capacidad y el estado de cada laboratorio.</p>
             </div>
 
-            <input
-                className="labs-buscar"
-                type="search"
-                placeholder="Buscar por nombre o ubicación"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                aria-label="Buscar laboratorio"
-            />
+            <div className="labs-herramientas">
+                <input
+                    className="labs-buscar"
+                    type="search"
+                    placeholder="Buscar por nombre o ubicación"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    aria-label="Buscar laboratorio"
+                />
+                {esAdministrador && !cargando && !error && !mostrarAlta && (
+                    <button ref={botonAlta} className="reserva-registrar" type="button" onClick={abrirAlta}>Agregar laboratorio</button>
+                )}
+            </div>
+
+            {esAdministrador && mostrarAlta && !cargando && !error && (
+                <AltaLaboratorio onCreado={incorporarLaboratorio} onCancelar={cerrarAlta} />
+            )}
+
+            {esAdministrador && laboratorioCreado && (
+                <div className="labs-alta-confirmada">
+                    <p className="labs-exito" role="status">
+                        El laboratorio {laboratorioCreado.nombre} se creó correctamente. Agrega un horario para que pueda reservarse.
+                    </p>
+                    {onConfigurarHorarios && (
+                        <button ref={botonConfigurar} className="gestion-secundario" type="button" onClick={() => onConfigurarHorarios(laboratorioCreado.id)}>
+                            Configurar horarios de {laboratorioCreado.nombre}
+                        </button>
+                    )}
+                </div>
+            )}
 
             {cargando && <p className="labs-mensaje">Cargando laboratorios...</p>}
 

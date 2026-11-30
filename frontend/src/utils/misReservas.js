@@ -1,4 +1,5 @@
 // AB#94 y AB#95: funciones de apoyo de la pantalla Mis Reservas.
+import { formatearHora12 } from "./hora12.js";
 
 // Próximas primero: ordena por fecha y hora de inicio. No modifica la lista original.
 export function ordenarReservas(reservas) {
@@ -7,9 +8,9 @@ export function ordenarReservas(reservas) {
         `${a.fecha} ${a.horaInicio}`.localeCompare(`${b.fecha} ${b.horaInicio}`));
 }
 
-// "09:00:00" -> "09:00"
+// "09:00:00" -> "9:00 a. m." · "15:30:00" -> "3:30 p. m."
 export function formatearHoraReserva(hora) {
-    return String(hora ?? "").slice(0, 5);
+    return formatearHora12(hora);
 }
 
 // "2026-10-20" -> "20/10/2026", sin pasar por Date para no desplazar el día por zona horaria.

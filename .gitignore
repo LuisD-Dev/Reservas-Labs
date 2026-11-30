@@ -432,3 +432,4 @@ FodyWeavers.xsd
 
 # Laboratorio IX - Carpetas temporales que crea SonarScanner for .NET al analizar localmente
 .sonarqube/
+.correo-pruebas/

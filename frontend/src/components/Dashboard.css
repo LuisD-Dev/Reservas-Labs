@@ -257,3 +257,113 @@
         padding: 24px 16px;
     }
 }
+
+/* dashboard-presentacion-profesional */
+.dashboard-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 1px 3px rgba(11, 34, 64, 0.08), 0 4px 12px rgba(11, 34, 64, 0.04);
+}
+
+.welcome-banner {
+    position: relative;
+    overflow: hidden;
+    padding: 28px 32px;
+    margin-bottom: 28px;
+    border-radius: 14px;
+    background: linear-gradient(120deg, #0b2240 0%, #003b71 100%);
+    box-shadow: 0 6px 18px rgba(0, 59, 113, 0.22);
+}
+
+.welcome-banner::after {
+    content: "";
+    position: absolute;
+    right: -60px;
+    top: -60px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.07);
+    pointer-events: none;
+}
+
+.welcome-banner h1 {
+    margin: 0 0 6px;
+    color: #ffffff;
+    font-size: 28px;
+}
+
+.welcome-banner p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 15px;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 20px;
+}
+
+.dashboard-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    min-height: 210px;
+    padding: 26px 24px 52px;
+    border-top: 4px solid #003b71;
+    border-radius: 14px;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dashboard-card h3 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    color: #0b2240;
+}
+
+.dashboard-card p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #475569;
+}
+
+.dashboard-card:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px rgba(11, 34, 64, 0.14);
+}
+
+.dashboard-card:focus-visible {
+    outline: 3px solid #003b71;
+    outline-offset: 3px;
+}
+
+.dashboard-card:not(:disabled)::after {
+    content: "Abrir  →";
+    position: absolute;
+    left: 24px;
+    bottom: 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #003b71;
+}
+
+.dashboard-card:disabled {
+    border-top: 2px dashed #94a3b8;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .welcome-banner { padding: 22px 20px; }
+    .welcome-banner h1 { font-size: 22px; }
+    .dashboard-card { min-height: 180px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-card { transition: none; }
+    .dashboard-card:hover:not(:disabled) { transform: none; }
+}

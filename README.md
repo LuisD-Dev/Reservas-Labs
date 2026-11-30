@@ -216,6 +216,21 @@ En ambiente de desarrollo se crean automáticamente los siguientes usuarios si n
 
 Las contraseñas se almacenan utilizando hash y no como texto plano.
 
+## Administración de usuarios, laboratorios y horarios
+
+En el panel de **Administrador**, abre **Usuarios** para crear una cuenta con
+nombre, nombre de usuario y contraseña. La persona puede iniciar sesión de
+inmediato con el rol `Usuario` y escribir su correo al reservar.
+
+En **Laboratorios**, usa **Agregar laboratorio** e indica el nombre, la ubicación
+y la capacidad. El laboratorio empieza habilitado. Usa **Configurar horarios**
+para agregar la primera franja que podrán reservar los usuarios.
+
+En **Horarios**, selecciona un laboratorio y una fecha para crear o editar
+franjas entre las 7:00 a. m. y las 9:00 p. m. Las franjas del mismo laboratorio
+pueden ser contiguas. Si un cambio deja una reserva activa sin disponibilidad,
+la aplicación conserva el horario vigente y muestra el motivo.
+
 # HU1 - Inicio de sesión
 
 Actualmente se encuentra implementado:
@@ -271,6 +286,25 @@ No se permite reservar un laboratorio que ya tiene una reserva activa en ese hor
 - Traslape: parcial por el inicio o por el final, contenida, contenedora e idéntica (hay conflicto); consecutivas y separadas (no hay conflicto).
 - Servicio: rechaza la reserva traslapada con el mensaje de conflicto, acepta la consecutiva y no consulta conflictos si los datos son inválidos.
 
+# Gestión de Reservas (Administrador)
+
+El Administrador consulta las reservas de todos los usuarios, registra una a nombre de otro usuario y cancela cualquiera. Se abre desde la tarjeta **Gestión de Reservas** del inicio, visible solo para ese rol. Por ahora no incluye aprobación de solicitudes: las reservas se confirman al registrarse (estados `Activa` y `Cancelada`).
+
+| Endpoint | Rol | Descripción |
+|---|---|---|
+| `GET /api/reservas` | Administrador | Todas las reservas, con laboratorio y responsable. |
+| `POST /api/reservas/gestion` | Administrador | Registra una reserva para el usuario indicado en `username`. Aplica las mismas reglas de horario, disponibilidad y conflictos que `POST /api/reservas`. |
+| `POST /api/reservas/{id}/cancelar` | Administrador o propietario | Cancela la reserva (ya existente, HU8). |
+
+En pantalla se puede filtrar por texto (responsable, usuario o laboratorio), estado, laboratorio y fecha.
+
+## Pruebas principales
+
+- Servicio: lista todas las reservas, registra con el usuario indicado, rechaza usuario vacío o inexistente y conserva las validaciones de fecha, horario y conflicto.
+- Controlador: acciones exclusivas del rol Administrador, `200` con los nombres JSON del contrato, `201` al registrar y `400` con los errores.
+- Repositorio: trae las reservas de todos los usuarios con laboratorio y usuario, ordenadas por fecha y hora.
+- Frontend: filtros, cancelación con confirmación, formulario de nueva reserva y navegación desde el inicio.
+
 # Ejecución rápida
 
 Una vez configurado el proyecto, normalmente solo se necesitan dos terminales:
@@ -297,9 +331,38 @@ http://localhost:5173
 
 ### Pruebas
 
+Al recibir cambios en `develop` o `main`, el pipeline de Azure usa un agente
+Windows del grupo `Default`. Compila en Release, ejecuta las pruebas de backend
+con cobertura OpenCover para SonarQube Cloud y verifica las pruebas, el lint y la
+compilación del frontend. La ejecución espera hasta que haya un agente en línea
+y disponible, y el análisis usa la conexión de servicio `SonarQubeCloud`. Para
+validar PR antes de integrar, configura **Build validation** en la rama de destino.
+
+Para añadir la integración con SQL Server, los recorridos HTTP y k6, inicia una
+ejecución manual y activa `ejecutarSuitesComplementarias`. Esa ejecución usa
+Ubuntu hospedado por Microsoft y requiere que la organización tenga capacidad
+para agentes hospedados.
+
+Los recorridos funcionales comprueban roles, reservas, confirmación local de
+correo, reinicio de la API y cancelación. Usan SQL Server en Docker con una base
+desechable que se crea con las migraciones. k6 consulta el catálogo de esa API
+local con dos usuarios virtuales durante 15 segundos.
+
+Para ejecutarlos desde la raíz en Linux o WSL con Docker, Node 22 y .NET 10:
+
+```bash
+dotnet build Backend/SistemaReservas.API/src/SistemaReservas.API/SistemaReservas.API.csproj -c Release
+RESERVAS_RESULTADOS="$(mktemp -d)" bash tests/functional/run-ci.sh
+```
+
+Las pruebas de backend, frontend e integración con SQL Server también pueden
+ejecutarse por separado desde la raíz:
+
 ```powershell
-dotnet test Backend/SistemaReservas.API/SistemaReservas.API.slnx
-cd ".\frontend"; npm.cmd test
+dotnet test .\Backend\SistemaReservas.API\tests\SistemaReservas.Tests\SistemaReservas.Tests.csproj
+npm.cmd --prefix .\frontend test
+# Requiere Docker con contenedores Linux.
+dotnet test .\Backend\SistemaReservas.API\tests\SistemaReservas.IntegrationTests\SistemaReservas.IntegrationTests.csproj
 ```
 
 La configuración de cobertura está en
@@ -312,6 +375,24 @@ dotnet ef migrations has-pending-model-changes --project .\Backend\SistemaReserv
 ```
 
 Detalle de las pruebas y la cobertura: [Wiki – Pruebas de unidad – Taller V](https://dev.azure.com/mazunigaal/Laboratorio%20OBLD/_wiki/wikis/Laboratorio-OBLD.wiki/3/Pruebas-de-unidad-%E2%80%93-Taller-V)
+
+### Correo de confirmación
+
+El formulario pide el correo de la persona responsable. Cuando un administrador
+registra una reserva para otra persona, debe indicar el correo de esa persona.
+La API guarda primero la reserva e informa el resultado del envío en
+`estadoCorreo`. Los clientes anteriores pueden omitir el campo `correo`.
+
+En Development, la configuración inicial guarda el mensaje en un archivo
+`.eml` dentro de `.correo-pruebas`, en el directorio desde el que arranca la API.
+Para entregar correos reales, configura estas variables en el entorno del backend:
+
+- `CorreoReservas__Modo=Smtp`
+- `CorreoReservas__Host`, `CorreoReservas__Puerto` (587 por defecto) y `CorreoReservas__Remitente`
+- `CorreoReservas__Usuario` y `CorreoReservas__Clave`, cuando el servidor requiera autenticación
+
+El transporte utiliza STARTTLS de forma predeterminada. Guarda las credenciales
+en el gestor de secretos del entorno y usa un remitente autorizado por el proveedor.
 
 # Problemas comunes
 

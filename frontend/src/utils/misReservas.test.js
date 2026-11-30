@@ -30,8 +30,9 @@ test("ordenarReservas devuelve una lista vacía si la respuesta no es una lista"
     assert.deepEqual(ordenarReservas({ mensaje: "error" }), []);
 });
 
-test("formatearHoraReserva recorta los segundos", () => {
-    assert.equal(formatearHoraReserva("09:00:00"), "09:00");
+test("formatearHoraReserva muestra la hora en formato de 12 horas sin segundos", () => {
+    assert.equal(formatearHoraReserva("09:00:00"), "9:00 a. m.");
+    assert.equal(formatearHoraReserva("15:30:00"), "3:30 p. m.");
     assert.equal(formatearHoraReserva(undefined), "");
 });
 

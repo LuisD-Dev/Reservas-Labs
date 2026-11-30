@@ -4,12 +4,13 @@ import { expect, test, vi } from 'vitest';
 import Disponibilidad from './Disponibilidad';
 import { apiFetch } from '../services/api';
 import { fechaFutura, laboratorios, respuesta } from '../test/fixtures';
+import { elegirHora } from '../test/horas';
 
 async function consultar(user) {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Laboratorio' }), '7');
     await user.type(screen.getByLabelText('Fecha'), fechaFutura());
-    await user.type(screen.getByLabelText('Hora inicial'), '09:00');
-    await user.type(screen.getByLabelText('Hora final'), '10:00');
+    await elegirHora(user, 'Hora inicial', '9:00 a. m.');
+    await elegirHora(user, 'Hora final', '10:00 a. m.');
     await user.click(screen.getByRole('button', { name: 'Consultar', exact: true }));
 }
 
@@ -20,8 +21,8 @@ test('excluye fuera de servicio y rechaza su seleccion inicial sin consultar la 
     expect(screen.queryByRole('option', { name: /Redes/ })).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Software/ })).toBeInTheDocument();
     await user.type(screen.getByLabelText('Fecha'), fechaFutura());
-    await user.type(screen.getByLabelText('Hora inicial'), '09:00');
-    await user.type(screen.getByLabelText('Hora final'), '10:00');
+    await elegirHora(user, 'Hora inicial', '9:00 a. m.');
+    await elegirHora(user, 'Hora final', '10:00 a. m.');
     await user.click(screen.getByRole('button', { name: 'Consultar', exact: true }));
     expect(screen.getByLabelText('Laboratorio')).toHaveAttribute('aria-invalid', 'true');
     expect(apiFetch).not.toHaveBeenCalled();
@@ -59,7 +60,10 @@ test('envío vacío anuncia cuatro errores y los relaciona con sus campos', asyn
         ['Hora inicial', 'Ingresa la hora inicial.'],
         ['Hora final', 'Ingresa la hora final.'],
     ]) {
-        const campo = screen.getByLabelText(nombre);
+        // Los campos de hora son tres selectores; el error se relaciona con cada uno.
+        const campo = nombre.startsWith('Hora')
+            ? screen.getByRole('combobox', { name: `${nombre}: hora` })
+            : screen.getByLabelText(nombre);
         expect(campo).toHaveAttribute('aria-invalid', 'true');
         expect(campo).toHaveAttribute('aria-describedby');
         expect(campo).toHaveAccessibleDescription(mensaje);

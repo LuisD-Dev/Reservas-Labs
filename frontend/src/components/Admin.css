@@ -1,0 +1,60 @@
+.admin-seccion {
+    min-width: 0;
+}
+
+.admin-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-ayuda {
+    color: var(--text-muted);
+    font-size: .875rem;
+}
+
+.admin-cuenta-form {
+    max-width: 920px;
+}
+
+.admin-horario-titulo {
+    margin: 0;
+    font-size: 18px;
+}
+
+.admin-horario-panel {
+    display: grid;
+    gap: 12px;
+}
+
+.admin-horario-tabla {
+    min-width: 390px;
+}
+
+.admin-horario-tabla caption {
+    text-align: left;
+    padding: 0 0 10px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.admin-estado-horario {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: var(--success);
+    background: var(--success-bg);
+    font-weight: 600;
+}
+
+.admin-estado-horario--bloqueado {
+    color: var(--warning);
+    background: var(--warning-bg);
+}
+
+@media (max-width: 480px) {
+    .admin-acciones > button {
+        width: 100%;
+    }
+}

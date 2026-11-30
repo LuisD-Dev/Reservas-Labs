@@ -15,7 +15,8 @@ namespace SistemaReservas.Tests.Fakes
     {
         // Horario habilitado por defecto para las pruebas previas de reservas.
         // La verificacion real conserva las comprobaciones de conflictos sobre su repositorio.
-        public static ReservaService Crear(IReservaRepository repository, TimeProvider reloj, IMapper mapper)
+        public static ReservaService Crear(IReservaRepository repository, TimeProvider reloj, IMapper mapper,
+            IUsuarioRepository? usuarios = null)
         {
             var verificacion = Substitute.For<IVerificacionDisponibilidadService>();
             verificacion.VerificarAsync(Arg.Any<int>(), Arg.Any<ConsultaDisponibilidadRequest>())
@@ -36,17 +37,31 @@ namespace SistemaReservas.Tests.Fakes
                     return new VerificacionDisponibilidadService(horarios, repository, laboratorios, reloj, mapper)
                         .VerificarAsync(id, request);
                 });
-            return Crear(repository, reloj, mapper, verificacion);
+            return Crear(repository, reloj, mapper, verificacion, usuarios);
         }
 
+        // Los usuarios solo se consultan al registrar reservas a nombre de otro usuario (Gestión de Reservas).
         public static ReservaService Crear(IReservaRepository repository, TimeProvider reloj, IMapper mapper,
-            IVerificacionDisponibilidadService verificacion) => new(repository, reloj, mapper, verificacion);
+            IVerificacionDisponibilidadService verificacion, IUsuarioRepository? usuarios = null,
+            ILaboratorioRepository? laboratorios = null, ICorreoReservaService? correo = null,
+            IEscrituraHorarios? escritura = null) =>
+            new(repository, reloj, mapper, verificacion, usuarios ?? Substitute.For<IUsuarioRepository>(),
+                laboratorios ?? Substitute.For<ILaboratorioRepository>(), correo ?? Substitute.For<ICorreoReservaService>(),
+                escritura ?? new EscrituraDirecta());
 
         public static ReservaService Crear(AppDbContext context, TimeProvider reloj, IMapper mapper)
         {
             var reservas = new ReservaRepository(context);
             return Crear(reservas, reloj, mapper, new VerificacionDisponibilidadService(
-                new DisponibilidadRepository(context), reservas, new LaboratorioRepository(context), reloj, mapper));
+                new DisponibilidadRepository(context), reservas, new LaboratorioRepository(context), reloj, mapper),
+                new UsuarioRepository(context), new LaboratorioRepository(context),
+                escritura: new EscrituraHorarios(context));
+        }
+
+        private sealed class EscrituraDirecta : IEscrituraHorarios
+        {
+            public Task<T> EjecutarAsync<T>(int laboratorioId, Func<Task<T>> operacion, Func<T> laboratorioOcupado) =>
+                operacion();
         }
     }
 }

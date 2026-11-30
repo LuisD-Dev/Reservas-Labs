@@ -2,7 +2,10 @@ import { filtrarLaboratoriosHabilitados } from "../utils/laboratorios";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../services/api";
 import { hoyComoTexto } from "../utils/disponibilidad";
-import { crearCuerpoReserva, mensajeConfirmacionReserva, mensajeErrorReserva, validarReserva } from "../utils/reserva";
+import { crearCuerpoReserva, errorCorreoReserva, mensajeConfirmacionReserva, mensajeCorreoReserva, mensajeErrorReserva, validarReserva } from "../utils/reserva";
+import CampoCorreoReserva from "./CampoCorreoReserva";
+import CampoHora from "./CampoHora";
+import AvisoHorario from "./AvisoHorario";
 import "./Formularios.css";
 import "./Reserva.css"; 
 
@@ -16,6 +19,7 @@ function Reserva({ usuario, datosIniciales = {}, laboratoriosIniciales, onVolver
         fecha: datosIniciales.fecha ?? "",
         horaInicio: datosIniciales.horaInicio ?? "",
         horaFin: datosIniciales.horaFin ?? "",
+        correo: "",
     });
     const habilitados = filtrarLaboratoriosHabilitados(reutilizar ? laboratoriosIniciales : laboratorios);
     const datosSeleccionados = {
@@ -71,6 +75,8 @@ function Reserva({ usuario, datosIniciales = {}, laboratoriosIniciales, onVolver
         evento.preventDefault();
         if (solicitudEnCurso.current || cargando || errorCarga || exito) return;
         const nuevosErrores = validarReserva(datosSeleccionados);
+        const errorCorreo = errorCorreoReserva(evento.currentTarget.elements.namedItem("correo"));
+        if (errorCorreo) nuevosErrores.correo = errorCorreo;
         setErrores(nuevosErrores);
         setError("");
         if (Object.keys(nuevosErrores).length > 0) return;
@@ -86,12 +92,16 @@ function Reserva({ usuario, datosIniciales = {}, laboratoriosIniciales, onVolver
                 const cuerpo = await respuesta.json().catch(() => null);
                 const laboratorio = habilitados.find(
                     (lab) => String(lab.id) === String(datos.laboratorioId));
-                setConfirmacion(mensajeConfirmacionReserva(cuerpo?.reserva, laboratorio?.nombre));
+                setConfirmacion([
+                    mensajeConfirmacionReserva(cuerpo?.reserva, laboratorio?.nombre),
+                    mensajeCorreoReserva(cuerpo?.estadoCorreo),
+                ].filter(Boolean).join(" "));
                 setExito(true);
             } else {
                 const detalle = respuesta.status === 400
                     ? await respuesta.json().catch(() => null) : null;
-                setError(mensajeErrorReserva(respuesta.status, detalle));
+                if (detalle?.errores?.correo) setErrores({ correo: detalle.errores.correo });
+                else setError(mensajeErrorReserva(respuesta.status, detalle));
             }
         } catch {
             setError(mensajeErrorReserva());
@@ -134,6 +144,10 @@ function Reserva({ usuario, datosIniciales = {}, laboratoriosIniciales, onVolver
                     <input id="reserva-responsable" value={usuario?.nombre ?? ""} readOnly />
                 </div>
 
+                <CampoCorreoReserva id="reserva-correo" etiqueta="Correo para confirmación"
+                    valor={datos.correo} error={errores.correo} disabled={bloqueado}
+                    onChange={(valor) => cambiar("correo", valor)} />
+
                 {/* Laboratorio */}
                 <div className="reserva-campo reserva-ancho">
                     <label htmlFor="reserva-laboratorioId">Laboratorio</label>
@@ -161,26 +175,18 @@ function Reserva({ usuario, datosIniciales = {}, laboratoriosIniciales, onVolver
                     {errores.fecha && <span className="reserva-error" id="error-fecha" role="alert">{errores.fecha}</span>}
                 </div>
 
-                {/* Hora inicial */}
-                <div className="reserva-campo">
-                    <label htmlFor="reserva-horaInicio">Hora inicial</label>
-                    <input id="reserva-horaInicio" type="time" value={datos.horaInicio}
-                        disabled={bloqueado} required
-                        aria-invalid={Boolean(errores.horaInicio)}
-                        aria-describedby={errores.horaInicio ? "error-horaInicio" : undefined}
-                        onChange={(e) => cambiar("horaInicio", e.target.value)} />
-                    {errores.horaInicio && <span className="reserva-error" id="error-horaInicio" role="alert">{errores.horaInicio}</span>}
-                </div>
+                {/* Hora inicial y final, en formato de 12 horas */}
+                <CampoHora id="reserva-horaInicio" etiqueta="Hora inicial" valor={datos.horaInicio}
+                    disabled={bloqueado} error={errores.horaInicio} claseError="reserva-error"
+                    onChange={(valor) => cambiar("horaInicio", valor)} />
 
-                {/* Hora final */}
-                <div className="reserva-campo">
-                    <label htmlFor="reserva-horaFin">Hora final</label>
-                    <input id="reserva-horaFin" type="time" value={datos.horaFin}
-                        disabled={bloqueado} required
-                        aria-invalid={Boolean(errores.horaFin)}
-                        aria-describedby={errores.horaFin ? "error-horaFin" : undefined}
-                        onChange={(e) => cambiar("horaFin", e.target.value)} />
-                    {errores.horaFin && <span className="reserva-error" id="error-horaFin" role="alert">{errores.horaFin}</span>}
+                <CampoHora id="reserva-horaFin" etiqueta="Hora final" valor={datos.horaFin}
+                    disabled={bloqueado} error={errores.horaFin} claseError="reserva-error"
+                    onChange={(valor) => cambiar("horaFin", valor)} />
+
+                <div className="reserva-ancho">
+                    <AvisoHorario horaInicio={datos.horaInicio} horaFin={datos.horaFin}
+                        ocultarAdvertencia={Boolean(errores.horaFin)} />
                 </div>
 
                 {/* Botón Registrar */}

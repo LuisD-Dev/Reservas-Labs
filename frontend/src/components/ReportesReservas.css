@@ -1,0 +1,52 @@
+.reportes-reservas {
+    min-width: 0;
+}
+
+.reportes-totales {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.reportes-totales > div {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--brand);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+}
+
+.reportes-totales dt {
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.reportes-totales dd {
+    margin: 0;
+    color: var(--text);
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.reportes-tabla {
+    min-width: 340px;
+    font-variant-numeric: tabular-nums;
+}
+
+.reportes-tabla caption {
+    margin-bottom: 8px;
+    text-align: left;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.reportes-tabla tbody th {
+    background: var(--surface);
+    overflow-wrap: anywhere;
+}
+
+.reportes-tabla :is(th, td):not(:first-child) {
+    text-align: right;
+}

@@ -12,7 +12,7 @@
     border-radius: var(--radius-card);
     padding: 24px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
     gap: 16px;
     align-items: start;
     min-width: 0;
@@ -78,3 +78,80 @@
     .disp-form, .reserva-form { padding: 16px; }
     .disp-consultar, .reserva-registrar { width: 100%; }
 }
+
+/* Selector de hora en formato de 12 horas y aviso de horario de atención. */
+.campo-hora {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+    .campo-hora legend {
+        padding: 0;
+        margin-bottom: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+.campo-hora-selects {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.25fr;
+    gap: 8px;
+    min-width: 0;
+}
+
+    .campo-hora .campo-hora-selects select {
+        width: 100%;
+        min-width: 0;
+        background: var(--surface);
+        color: var(--text);
+        padding: 10px 8px;
+        border: 1px solid var(--border-control);
+        border-radius: var(--radius-control);
+        font-size: 16px;
+    }
+
+    .campo-hora .campo-hora-selects select[aria-invalid="true"] {
+        border: 2px solid var(--error);
+    }
+
+    .campo-hora .campo-hora-selects select:disabled {
+        background: var(--surface-muted);
+        color: var(--text-muted);
+        cursor: wait;
+    }
+
+.aviso-horario {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.aviso-horario-info,
+.aviso-horario-advertencia {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: var(--radius-control);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.aviso-horario-info {
+    background: var(--brand-tint);
+    border: 1px solid var(--border);
+    color: var(--text);
+}
+
+.aviso-horario-advertencia {
+    background: var(--warning-bg);
+    border: 1px solid var(--warning);
+    color: var(--warning);
+}
+
+.hora-rango { white-space: nowrap; }

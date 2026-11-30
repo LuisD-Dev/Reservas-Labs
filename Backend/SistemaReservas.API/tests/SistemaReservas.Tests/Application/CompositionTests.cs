@@ -30,7 +30,8 @@ namespace SistemaReservas.Tests.Application
             using var first = provider.CreateScope();
             using var second = provider.CreateScope();
             foreach (var contrato in new[] { typeof(IAuthService), typeof(ILaboratorioService), typeof(IDisponibilidadService),
-                typeof(IReservaService), typeof(IVerificacionDisponibilidadService), typeof(IMapper), typeof(AppDbContext) })
+                typeof(IReservaService), typeof(IVerificacionDisponibilidadService), typeof(IUsuarioAdministracionService),
+                typeof(IHorarioAdminService), typeof(IHorarioAdminRepository), typeof(IEscrituraHorarios), typeof(IMapper), typeof(AppDbContext) })
             {
                 var instancia = first.ServiceProvider.GetRequiredService(contrato);
                 Assert.Same(instancia, first.ServiceProvider.GetRequiredService(contrato));
