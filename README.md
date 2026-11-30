@@ -331,11 +331,17 @@ http://localhost:5173
 
 ### Pruebas
 
-El pipeline de Azure usa un agente hospedado en Ubuntu. Al recibir cambios en
-`develop` o `main` compila, valida el frontend, analiza el código con SonarQube
-Cloud y ejecuta los recorridos HTTP y k6. Para validar PR antes de integrar,
-configura **Build validation** en la rama de destino. La organización necesita
-capacidad para agentes hospedados y la conexión de servicio `SonarQubeCloud`.
+Al recibir cambios en `develop` o `main`, el pipeline de Azure usa un agente
+Windows del grupo `Default`. Compila en Release, ejecuta las pruebas de backend
+con cobertura OpenCover para SonarQube Cloud y verifica las pruebas, el lint y la
+compilación del frontend. La ejecución espera hasta que haya un agente en línea
+y disponible, y el análisis usa la conexión de servicio `SonarQubeCloud`. Para
+validar PR antes de integrar, configura **Build validation** en la rama de destino.
+
+Para añadir la integración con SQL Server, los recorridos HTTP y k6, inicia una
+ejecución manual y activa `ejecutarSuitesComplementarias`. Esa ejecución usa
+Ubuntu hospedado por Microsoft y requiere que la organización tenga capacidad
+para agentes hospedados.
 
 Los recorridos funcionales comprueban roles, reservas, confirmación local de
 correo, reinicio de la API y cancelación. Usan SQL Server en Docker con una base
@@ -349,9 +355,8 @@ dotnet build Backend/SistemaReservas.API/src/SistemaReservas.API/SistemaReservas
 RESERVAS_RESULTADOS="$(mktemp -d)" bash tests/functional/run-ci.sh
 ```
 
-Las suites complementarias pueden activarse al lanzar el pipeline manualmente
-con `ejecutarSuitesComplementarias`. Esa opción genera cobertura OpenCover
-para SonarQube. También pueden ejecutarse por separado desde la raíz:
+Las pruebas de backend, frontend e integración con SQL Server también pueden
+ejecutarse por separado desde la raíz:
 
 ```powershell
 dotnet test .\Backend\SistemaReservas.API\tests\SistemaReservas.Tests\SistemaReservas.Tests.csproj
