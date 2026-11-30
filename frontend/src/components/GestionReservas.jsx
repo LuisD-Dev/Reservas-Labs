@@ -249,7 +249,7 @@ function GestionReservas({ onVolver }) {
 
         let resultado;
         try {
-            const respuesta = await cancelarConConfirmacion(id, apiFetch, (mensaje) => window.confirm(mensaje));
+            const respuesta = await cancelarConConfirmacion(id, apiFetch);
             if (!respuesta) {
                 setCancelandoId(null);
                 return;

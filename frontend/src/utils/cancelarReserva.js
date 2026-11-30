@@ -1,5 +1,6 @@
 // HU8 - AB#102: funciones de apoyo para cancelar una reserva desde Mis Reservas.
 import { esReservaActiva } from "./misReservas.js";
+import Swal from "sweetalert2";
 
 // Solo las reservas activas se pueden cancelar.
 export function puedeCancelarReserva(reserva) {
@@ -48,7 +49,32 @@ export function resultadoCancelacion(status, datos) {
     };
 }
 
-export async function cancelarConConfirmacion(id, enviar, confirmar) {
-    if (!confirmar("¿Deseas cancelar esta reserva?")) return null;
+// Muestra una confirmación personalizada antes de cancelar.
+export async function confirmarCancelacion(mensaje) {
+    const resultado = await Swal.fire({
+        title: "¿Cancelar reserva?",
+        text: "¿Estás seguro de que deseas cancelar esta reserva?",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Sí, cancelar",
+        cancelButtonText: "No, regresar",
+        confirmButtonColor: "#dc3545",
+        cancelButtonColor: "#6c757d",
+        reverseButtons: true,
+        focusCancel: true,
+        allowOutsideClick: false
+    });
+
+    return resultado.isConfirmed;
+}
+
+// Ejecuta la cancelación únicamente si la persona confirma.
+export async function cancelarConConfirmacion(
+    id,
+    enviar,
+    confirmar = confirmarCancelacion
+) {
+    if (!(await confirmar("¿Deseas cancelar esta reserva?"))) return null;
+
     return enviar(rutaCancelarReserva(id), { method: "POST" });
 }
