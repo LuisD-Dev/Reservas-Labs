@@ -23,6 +23,26 @@ namespace SistemaReservas.Tests.Fakes
             return _usuarios[username];
         }
 
+        public Task<bool> CrearAsync(Usuario usuario)
+        {
+            Llamadas.Add(nameof(CrearAsync));
+
+            if (_usuarios.ContainsKey(usuario.Username))
+            {
+                return Task.FromResult(false);
+            }
+
+            if (usuario.Id == 0)
+            {
+                usuario.Id = _usuarios.Count == 0
+                    ? 1
+                    : _usuarios.Values.Max(u => u.Id) + 1;
+            }
+
+            _usuarios.Add(usuario.Username, Copiar(usuario));
+            return Task.FromResult(true);
+        }
+
         public Task<Usuario?> ObtenerPorUsernameAsync(string username)
         {
             Llamadas.Add(nameof(ObtenerPorUsernameAsync));

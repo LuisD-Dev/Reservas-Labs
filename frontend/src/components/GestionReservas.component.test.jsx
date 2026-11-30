@@ -23,6 +23,7 @@ const tablaReservas = () => screen.findByRole('table', { name: 'Reservas' });
 async function completarFormulario(user, { username = 'ana' } = {}) {
     await screen.findByRole('option', { name: /Software — Edificio A/ });
     await user.type(screen.getByRole('textbox', { name: 'Usuario responsable' }), username);
+    await user.type(screen.getByLabelText('Correo del responsable'), 'ana@reservas.test');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Laboratorio' }), '7');
     await user.type(screen.getByLabelText('Fecha'), fechaFutura());
     await elegirHora(user, 'Hora inicial', '9:00 a. m.');
@@ -170,7 +171,7 @@ test('el formulario se abre en el primer campo y envía vacío anuncia los error
     expect(screen.queryByRole('option', { name: /Redes — Edificio B/ })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Usuario responsable' })).toHaveFocus());
     await user.click(screen.getByRole('button', { name: 'Registrar reserva' }));
-    expect(screen.getAllByRole('alert')).toHaveLength(5);
+    expect(screen.getAllByRole('alert')).toHaveLength(6);
     expect(screen.getByRole('textbox', { name: 'Usuario responsable' }))
         .toHaveAccessibleDescription('Indica el usuario responsable de la reserva.');
     expect(apiFetch).not.toHaveBeenCalledWith('/api/reservas/gestion', expect.anything());
@@ -194,7 +195,8 @@ test('registra una reserva a nombre de otro usuario, cierra el formulario y reca
     expect(ruta).toBe('/api/reservas/gestion');
     expect(opciones.method).toBe('POST');
     expect(JSON.parse(opciones.body)).toEqual({
-        username: 'ana', laboratorioId: 7, fecha: fechaFutura(), horaInicio: '09:00:00', horaFin: '10:00:00',
+        username: 'ana', laboratorioId: 7, fecha: fechaFutura(), horaInicio: '09:00:00',
+        horaFin: '10:00:00', correo: 'ana@reservas.test',
     });
     expect(screen.getByText(`Reserva registrada correctamente. Laboratorio: Software, Fecha: ${fechaFutura()}, Horario: 9:00 a. m. – 10:00 a. m. Responsable: ana.`))
         .toHaveFocus();

@@ -13,6 +13,38 @@ namespace SistemaReservas.Tests.Fakes
             _laboratorios = laboratorios;
         }
 
+        public Task<EstadoCreacionLaboratorioPersistencia>
+            CrearSiNoExisteAsync(
+            Laboratorio laboratorio)
+        {
+            var duplicado = _laboratorios.Any(existente =>
+                string.Equals(
+                    existente.Nombre,
+                    laboratorio.Nombre,
+                    StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(
+                    existente.Ubicacion,
+                    laboratorio.Ubicacion,
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (duplicado)
+            {
+                return Task.FromResult(
+                    EstadoCreacionLaboratorioPersistencia.Duplicado);
+            }
+
+            if (laboratorio.Id == 0)
+            {
+                laboratorio.Id = _laboratorios.Count == 0
+                    ? 1
+                    : _laboratorios.Max(l => l.Id) + 1;
+            }
+
+            _laboratorios.Add(laboratorio);
+            return Task.FromResult(
+                EstadoCreacionLaboratorioPersistencia.Creado);
+        }
+
         public Task<List<Laboratorio>> ObtenerTodosAsync(bool soloHabilitados = false)
         {
             return Task.FromResult(soloHabilitados

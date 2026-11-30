@@ -42,15 +42,26 @@ namespace SistemaReservas.Tests.Fakes
 
         // Los usuarios solo se consultan al registrar reservas a nombre de otro usuario (Gestión de Reservas).
         public static ReservaService Crear(IReservaRepository repository, TimeProvider reloj, IMapper mapper,
-            IVerificacionDisponibilidadService verificacion, IUsuarioRepository? usuarios = null) =>
-            new(repository, reloj, mapper, verificacion, usuarios ?? Substitute.For<IUsuarioRepository>());
+            IVerificacionDisponibilidadService verificacion, IUsuarioRepository? usuarios = null,
+            ILaboratorioRepository? laboratorios = null, ICorreoReservaService? correo = null,
+            IEscrituraHorarios? escritura = null) =>
+            new(repository, reloj, mapper, verificacion, usuarios ?? Substitute.For<IUsuarioRepository>(),
+                laboratorios ?? Substitute.For<ILaboratorioRepository>(), correo ?? Substitute.For<ICorreoReservaService>(),
+                escritura ?? new EscrituraDirecta());
 
         public static ReservaService Crear(AppDbContext context, TimeProvider reloj, IMapper mapper)
         {
             var reservas = new ReservaRepository(context);
             return Crear(reservas, reloj, mapper, new VerificacionDisponibilidadService(
                 new DisponibilidadRepository(context), reservas, new LaboratorioRepository(context), reloj, mapper),
-                new UsuarioRepository(context));
+                new UsuarioRepository(context), new LaboratorioRepository(context),
+                escritura: new EscrituraHorarios(context));
+        }
+
+        private sealed class EscrituraDirecta : IEscrituraHorarios
+        {
+            public Task<T> EjecutarAsync<T>(int laboratorioId, Func<Task<T>> operacion, Func<T> laboratorioOcupado) =>
+                operacion();
         }
     }
 }

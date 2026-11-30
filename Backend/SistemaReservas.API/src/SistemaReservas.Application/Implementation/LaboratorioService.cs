@@ -18,6 +18,69 @@ namespace SistemaReservas.Application.Implementation
             _laboratorioRepository = laboratorioRepository;
         }
 
+        public async Task<ResultadoCrearLaboratorio> CrearAsync(
+            CrearLaboratorioRequest? request)
+        {
+            var nombre = request?.Nombre?.Trim();
+            var ubicacion = request?.Ubicacion?.Trim();
+
+            var errores = ReglasLaboratorio.ValidarCreacion(
+                nombre,
+                ubicacion,
+                request?.Capacidad);
+
+            if (errores.Count > 0)
+            {
+                return new ResultadoCrearLaboratorio(
+                    EstadoCreacionLaboratorio.DatosInvalidos,
+                    errores);
+            }
+
+            var laboratorio = new Domain.Entities.Laboratorio
+            {
+                Nombre = nombre!,
+                Ubicacion = ubicacion!,
+                Capacidad = request!.Capacidad!.Value,
+                Estado = ReglasEstadoLaboratorio.Habilitado
+            };
+
+            var estadoPersistencia = await _laboratorioRepository
+                .CrearSiNoExisteAsync(laboratorio);
+
+            if (estadoPersistencia ==
+                EstadoCreacionLaboratorioPersistencia.Duplicado)
+            {
+                const string mensaje =
+                    "Ya existe un laboratorio con ese nombre en la ubicación indicada.";
+
+                return new ResultadoCrearLaboratorio(
+                    EstadoCreacionLaboratorio.Duplicado,
+                    new Dictionary<string, string>
+                    {
+                        ["nombre"] = mensaje,
+                        ["ubicacion"] = mensaje
+                    });
+            }
+
+            if (estadoPersistencia ==
+                EstadoCreacionLaboratorioPersistencia
+                    .OcupadoTemporalmente)
+            {
+                return new ResultadoCrearLaboratorio(
+                    EstadoCreacionLaboratorio.OcupadoTemporalmente,
+                    new Dictionary<string, string>
+                    {
+                        ["general"] =
+                            "El catálogo de laboratorios está siendo actualizado. Intenta de nuevo."
+                    });
+            }
+
+            return new ResultadoCrearLaboratorio(
+                EstadoCreacionLaboratorio.Exitoso,
+                new Dictionary<string, string>(),
+                _mapper.Map<LaboratorioResponse>(laboratorio));
+        }
+
         public async Task<IReadOnlyList<LaboratorioResponse>> ObtenerLaboratoriosAsync(bool soloHabilitados = false)
         {
             return _mapper.Map<List<LaboratorioResponse>>(await _laboratorioRepository.ObtenerTodosAsync(soloHabilitados));

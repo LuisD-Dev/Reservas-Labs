@@ -20,7 +20,10 @@ test('CampoHora no emite valor hasta tener hora, minutos y a. m./p. m.', async (
     expect(alCambiar).toHaveBeenLastCalledWith('');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Hora inicial: minutos' }), '30');
     expect(alCambiar).toHaveBeenLastCalledWith('');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Hora inicial: a. m. o p. m.' }), 'PM');
+    const periodo = screen.getByRole('combobox', { name: 'Hora inicial: a. m. o p. m.' });
+    expect(periodo).toHaveValue('');
+    expect(Array.from(periodo.options).filter((opcion) => !opcion.disabled).map((opcion) => opcion.text)).toEqual(['AM', 'PM']);
+    await user.selectOptions(periodo, 'PM');
     expect(alCambiar).toHaveBeenLastCalledWith('21:30');
 });
 

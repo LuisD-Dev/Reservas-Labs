@@ -1,5 +1,6 @@
 using SistemaReservas.Infrastructure.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using SistemaReservas.Infrastructure.Data;
 using SistemaReservas.Domain.Entities;
 
@@ -13,6 +14,25 @@ namespace SistemaReservas.Infrastructure.Implementation
         public UsuarioRepository(AppDbContext context)
         {
             _context = context;
+        }
+
+        public async Task<bool> CrearAsync(Usuario usuario)
+        {
+            _context.Usuarios.Add(usuario);
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException excepcion)
+                when (EsUsernameDuplicado(excepcion))
+            {
+                // Permite que el mismo contexto continúe utilizable después
+                // de que el índice único resuelva una carrera de altas.
+                _context.Entry(usuario).State = EntityState.Detached;
+                return false;
+            }
         }
 
         public async Task<Usuario?> ObtenerPorUsernameAsync(string username)
@@ -73,6 +93,32 @@ namespace SistemaReservas.Infrastructure.Implementation
             {
                 throw new InvalidOperationException($"Usuario {usuarioId} no encontrado.");
             }
+        }
+
+        private static bool EsUsernameDuplicado(
+            DbUpdateException excepcion)
+        {
+            if (excepcion.InnerException is SqlException
+                {
+                    Number: 2601 or 2627
+                })
+            {
+                // Usuarios solo tiene un índice único adicional a su PK:
+                // IX_Usuarios_Username. El Id es generado por la base de datos.
+                return true;
+            }
+
+            // Las pruebas de repositorio usan SQLite; no se referencia su
+            // proveedor desde Infrastructure para conservar el grafo actual.
+            var detalle =
+                $"{excepcion.Message} {excepcion.InnerException?.Message}";
+
+            return detalle.Contains(
+                       "IX_Usuarios_Username",
+                       StringComparison.OrdinalIgnoreCase) ||
+                   detalle.Contains(
+                       "Usuarios.Username",
+                       StringComparison.OrdinalIgnoreCase);
         }
     }
 }

@@ -5,6 +5,9 @@ import Disponibilidad from "./Disponibilidad";
 import Reserva from "./Reserva";
 import MisReservas from "./MisReservas";
 import GestionReservas from "./GestionReservas";
+import ReportesReservas from "./ReportesReservas";
+import AdminUsuarios from "./AdminUsuarios";
+import AdminHorarios from "./AdminHorarios";
 import Icono from "./Iconos";
 
 // Cada módulo indica qué roles lo pueden ver. El backend sigue
@@ -26,19 +29,44 @@ const MODULOS = [
     {
         id: "gestion-reservas",
         titulo: "Gestión de Reservas",
-        descripcion: "Crear, aprobar o cancelar solicitudes de espacio para lecciones y prácticas.",
+        descripcion: "Consultar, registrar y cancelar reservas de laboratorio.",
         roles: ["Administrador"],
     },
     {
         id: "reportes",
         titulo: "Reportes y Estadísticas",
-        descripcion: "Consultar el historial de uso de los laboratorios por grupos y carreras.",
+        descripcion: "Consultar el historial de reservas por laboratorio, fecha y estado.",
+        roles: ["Administrador"],
+    },
+    {
+        id: "usuarios",
+        titulo: "Usuarios",
+        descripcion: "Crear cuentas para que cada persona gestione sus propias reservas.",
+        roles: ["Administrador"],
+    },
+    {
+        id: "horarios",
+        titulo: "Horarios de Laboratorios",
+        descripcion: "Configurar los horarios disponibles y bloqueados para cada laboratorio.",
         roles: ["Administrador"],
     },
 ];
 
-// Módulos que ya tienen pantalla; el resto se muestra como "Próximamente".
-const MODULOS_DISPONIBLES = ["laboratorios", "mis-reservas", "gestion-reservas"];
+const RUTAS_ADMIN = new Map([
+    ["usuarios", "#/admin/usuarios"],
+    ["horarios", "#/admin/horarios"],
+]);
+
+function vistaAdminActual() {
+    for (const [vista, fragmento] of RUTAS_ADMIN) {
+        if (fragmento === window.location.hash) return vista;
+    }
+    return null;
+}
+
+function rutaParaVista(vista) {
+    return `${window.location.pathname}${window.location.search}${RUTAS_ADMIN.get(vista) ?? ""}`;
+}
 
 function modulosPorRol(rol) {
     return MODULOS.filter((modulo) => modulo.roles.includes(rol));
@@ -53,34 +81,64 @@ function iniciales(nombre) {
 }
 
 function Dashboard({ usuario, onCerrarSesion }) {
-    const [vista, setVista] = useState(null);
+    const esAdministrador = usuario?.rol === "Administrador";
+    const [vista, setVista] = useState(() => esAdministrador ? vistaAdminActual() : null);
     // HU3 - #38 Datos para abrir la consulta de disponibilidad desde Laboratorios.
     const [disponibilidad, setDisponibilidad] = useState(null);
     const [reserva, setReserva] = useState(null);
+    const [laboratorioHorarioId, setLaboratorioHorarioId] = useState(() => (esAdministrador && vistaAdminActual() === "horarios")
+        ? window.history.state?.laboratorioHorarioId ?? null : null);
     const modulos = modulosPorRol(usuario?.rol);
-    const esAdministrador = usuario?.rol === "Administrador";
 
     useEffect(() => {
-        window.history.replaceState({ vista: null, disponibilidad: null }, "");
+        const vistaDirecta = vistaAdminActual();
+        const vistaInicial = esAdministrador ? vistaDirecta : null;
+        const rutaInicial = vistaDirecta && !esAdministrador ? rutaParaVista(null) : undefined;
+        const idHorarioInicial = vistaInicial === "horarios" ? window.history.state?.laboratorioHorarioId ?? null : null;
+        window.history.replaceState({ vista: vistaInicial, disponibilidad: null, laboratorioHorarioId: idHorarioInicial }, "", rutaInicial);
 
-        const alCambiarHistorial = (evento) => {
-            setVista(evento.state?.vista ?? null);
-            setDisponibilidad(evento.state?.disponibilidad ?? null);
-            setReserva(evento.state?.reserva ?? null);
+        const alCambiarHistorial = () => {
+            const estado = window.history.state;
+            const vistaRuta = vistaAdminActual();
+            const nuevaVista = vistaRuta ?? estado?.vista ?? null;
+            if (RUTAS_ADMIN.has(nuevaVista) && !esAdministrador) {
+                window.history.replaceState(null, "", rutaParaVista(null));
+                setVista(null);
+            } else {
+                setVista(nuevaVista);
+            }
+            setDisponibilidad(estado?.disponibilidad ?? null);
+            setReserva(estado?.reserva ?? null);
+            setLaboratorioHorarioId(esAdministrador && nuevaVista === "horarios" ? estado?.laboratorioHorarioId ?? null : null);
         };
 
         window.addEventListener("popstate", alCambiarHistorial);
-        return () => window.removeEventListener("popstate", alCambiarHistorial);
-    }, []);
+        window.addEventListener("hashchange", alCambiarHistorial);
+        return () => {
+            window.removeEventListener("popstate", alCambiarHistorial);
+            window.removeEventListener("hashchange", alCambiarHistorial);
+        };
+    }, [esAdministrador]);
 
-    function irA(nuevaVista, datosDisponibilidad = null, datosReserva = null) {
+    function irA(nuevaVista, datosDisponibilidad = null, datosReserva = null, idLaboratorioHorario = null) {
         window.history.pushState(
-            { vista: nuevaVista, disponibilidad: datosDisponibilidad, reserva: datosReserva },
-            ""
+            { vista: nuevaVista, disponibilidad: datosDisponibilidad, reserva: datosReserva, desdePanel: true, laboratorioHorarioId: idLaboratorioHorario },
+            "", rutaParaVista(nuevaVista)
         );
         setVista(nuevaVista);
         setDisponibilidad(datosDisponibilidad);
         setReserva(datosReserva);
+        setLaboratorioHorarioId(idLaboratorioHorario);
+    }
+
+    function volverDesdeAdmin() {
+        if (window.history.state?.desdePanel) {
+            window.history.back();
+            return;
+        }
+        window.history.replaceState({ vista: null }, "", rutaParaVista(null));
+        setVista(null);
+        setLaboratorioHorarioId(null);
     }
 
     return (
@@ -119,6 +177,12 @@ function Dashboard({ usuario, onCerrarSesion }) {
                         onVolver={() => window.history.back()} />
                 ) : vista === "gestion-reservas" && esAdministrador ? (
                     <GestionReservas onVolver={() => window.history.back()} />
+                ) : vista === "reportes" && esAdministrador ? (
+                    <ReportesReservas onVolver={() => window.history.back()} />
+                ) : vista === "usuarios" && esAdministrador ? (
+                    <AdminUsuarios onVolver={volverDesdeAdmin} />
+                ) : vista === "horarios" && esAdministrador ? (
+                    <AdminHorarios key={laboratorioHorarioId ?? "seleccionar"} onVolver={volverDesdeAdmin} laboratorioInicialId={laboratorioHorarioId} />
                 ) : vista === "reserva" ? (
                     <Reserva usuario={usuario} datosIniciales={reserva ?? undefined}
                         laboratoriosIniciales={disponibilidad?.laboratorios}
@@ -134,6 +198,7 @@ function Dashboard({ usuario, onCerrarSesion }) {
                     <Laboratorios
                         esAdministrador={esAdministrador}
                         onVolver={() => window.history.back()}
+                        onConfigurarHorarios={esAdministrador ? (id) => irA("horarios", null, null, id) : undefined}
                         onConsultarDisponibilidad={(laboratorioId, laboratorios) =>
                             irA("disponibilidad", { laboratorioId, laboratorios })
                         }
@@ -157,7 +222,6 @@ function Dashboard({ usuario, onCerrarSesion }) {
                                         key={modulo.id}
                                         type="button"
                                         className="dashboard-card"
-                                        disabled={!MODULOS_DISPONIBLES.includes(modulo.id)}
                                         onClick={() => irA(modulo.id)}
                                     >
                                         <div className="card-icon">
@@ -165,7 +229,6 @@ function Dashboard({ usuario, onCerrarSesion }) {
                                         </div>
                                         <h3>{modulo.titulo}</h3>
                                         <p>{modulo.descripcion}</p>
-                                        {!MODULOS_DISPONIBLES.includes(modulo.id) && <span>Próximamente</span>}
                                     </button>
                                 ))}
                             </div>

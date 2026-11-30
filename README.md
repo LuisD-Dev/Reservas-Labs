@@ -216,6 +216,21 @@ En ambiente de desarrollo se crean automáticamente los siguientes usuarios si n
 
 Las contraseñas se almacenan utilizando hash y no como texto plano.
 
+## Administración de usuarios, laboratorios y horarios
+
+En el panel de **Administrador**, abre **Usuarios** para crear una cuenta con
+nombre, nombre de usuario y contraseña. La persona puede iniciar sesión de
+inmediato con el rol `Usuario` y escribir su correo al reservar.
+
+En **Laboratorios**, usa **Agregar laboratorio** e indica el nombre, la ubicación
+y la capacidad. El laboratorio empieza habilitado. Usa **Configurar horarios**
+para agregar la primera franja que podrán reservar los usuarios.
+
+En **Horarios**, selecciona un laboratorio y una fecha para crear o editar
+franjas entre las 7:00 a. m. y las 9:00 p. m. Las franjas del mismo laboratorio
+pueden ser contiguas. Si un cambio deja una reserva activa sin disponibilidad,
+la aplicación conserva el horario vigente y muestra el motivo.
+
 # HU1 - Inicio de sesión
 
 Actualmente se encuentra implementado:
@@ -316,9 +331,33 @@ http://localhost:5173
 
 ### Pruebas
 
+El pipeline de Azure usa un agente hospedado en Ubuntu. Al recibir cambios en
+`develop` o `main` compila, valida el frontend, analiza el código con SonarQube
+Cloud y ejecuta los recorridos HTTP y k6. Para validar PR antes de integrar,
+configura **Build validation** en la rama de destino. La organización necesita
+capacidad para agentes hospedados y la conexión de servicio `SonarQubeCloud`.
+
+Los recorridos funcionales comprueban roles, reservas, confirmación local de
+correo, reinicio de la API y cancelación. Usan SQL Server en Docker con una base
+desechable que se crea con las migraciones. k6 consulta el catálogo de esa API
+local con dos usuarios virtuales durante 15 segundos.
+
+Para ejecutarlos desde la raíz en Linux o WSL con Docker, Node 22 y .NET 10:
+
+```bash
+dotnet build Backend/SistemaReservas.API/src/SistemaReservas.API/SistemaReservas.API.csproj -c Release
+RESERVAS_RESULTADOS="$(mktemp -d)" bash tests/functional/run-ci.sh
+```
+
+Las suites complementarias pueden activarse al lanzar el pipeline manualmente
+con `ejecutarSuitesComplementarias`. Esa opción genera cobertura OpenCover
+para SonarQube. También pueden ejecutarse por separado desde la raíz:
+
 ```powershell
-dotnet test Backend/SistemaReservas.API/SistemaReservas.API.slnx
-cd ".\frontend"; npm.cmd test
+dotnet test .\Backend\SistemaReservas.API\tests\SistemaReservas.Tests\SistemaReservas.Tests.csproj
+npm.cmd --prefix .\frontend test
+# Requiere Docker con contenedores Linux.
+dotnet test .\Backend\SistemaReservas.API\tests\SistemaReservas.IntegrationTests\SistemaReservas.IntegrationTests.csproj
 ```
 
 La configuración de cobertura está en
@@ -331,6 +370,24 @@ dotnet ef migrations has-pending-model-changes --project .\Backend\SistemaReserv
 ```
 
 Detalle de las pruebas y la cobertura: [Wiki – Pruebas de unidad – Taller V](https://dev.azure.com/mazunigaal/Laboratorio%20OBLD/_wiki/wikis/Laboratorio-OBLD.wiki/3/Pruebas-de-unidad-%E2%80%93-Taller-V)
+
+### Correo de confirmación
+
+El formulario pide el correo de la persona responsable. Cuando un administrador
+registra una reserva para otra persona, debe indicar el correo de esa persona.
+La API guarda primero la reserva e informa el resultado del envío en
+`estadoCorreo`. Los clientes anteriores pueden omitir el campo `correo`.
+
+En Development, la configuración inicial guarda el mensaje en un archivo
+`.eml` dentro de `.correo-pruebas`, en el directorio desde el que arranca la API.
+Para entregar correos reales, configura estas variables en el entorno del backend:
+
+- `CorreoReservas__Modo=Smtp`
+- `CorreoReservas__Host`, `CorreoReservas__Puerto` (587 por defecto) y `CorreoReservas__Remitente`
+- `CorreoReservas__Usuario` y `CorreoReservas__Clave`, cuando el servidor requiera autenticación
+
+El transporte utiliza STARTTLS de forma predeterminada. Guarda las credenciales
+en el gestor de secretos del entorno y usa un remitente autorizado por el proveedor.
 
 # Problemas comunes
 

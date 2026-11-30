@@ -70,8 +70,8 @@ namespace SistemaReservas.Tests.Application
         {
             var app = typeof(IAuthService).Assembly;
             var infraestructura = typeof(AppDbContext).Assembly;
-            Assert.Equal(5, app.GetExportedTypes().Count(t => t.IsInterface));
-            Assert.Equal(8, infraestructura.GetExportedTypes().Count(t => t.IsInterface));
+            Assert.Equal(7, app.GetExportedTypes().Count(t => t.IsInterface));
+            Assert.Equal(11, infraestructura.GetExportedTypes().Count(t => t.IsInterface));
             Assert.Empty(app.GetExportedTypes().Where(t => t.IsInterface)
                 .Select(t => t.Name).Intersect(infraestructura.GetExportedTypes().Where(t => t.IsInterface).Select(t => t.Name)));
             bool ContieneEntidad(Type type) => type.Namespace == "SistemaReservas.Domain.Entities"

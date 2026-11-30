@@ -2,7 +2,8 @@
 {
     public record ResultadoCrearReserva(
         ReservaCreadaResponse? Reserva,
-        Dictionary<string, string> Errores)
+        Dictionary<string, string> Errores,
+        EstadoCorreoReserva? EstadoCorreo = null)
     {
         public bool Exitoso =>
             Reserva is not null &&
@@ -17,11 +18,13 @@
         }
 
         public static ResultadoCrearReserva Correcto(
-            ReservaCreadaResponse reserva)
+            ReservaCreadaResponse reserva,
+            EstadoCorreoReserva? estadoCorreo = null)
         {
             return new ResultadoCrearReserva(
                 reserva,
-                new Dictionary<string, string>());
+                new Dictionary<string, string>(),
+                estadoCorreo);
         }
     }
 }

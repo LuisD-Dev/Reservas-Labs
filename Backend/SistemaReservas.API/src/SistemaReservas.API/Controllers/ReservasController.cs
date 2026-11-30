@@ -65,6 +65,8 @@ namespace SistemaReservas.API.Controllers
                     mensaje =
                         "Reserva registrada correctamente.",
 
+                    estadoCorreo = resultado.EstadoCorreo?.ToString(),
+
                     reserva = new
                     {
                         reserva.Id,
@@ -198,6 +200,8 @@ namespace SistemaReservas.API.Controllers
                 {
                     mensaje =
                         "Reserva registrada correctamente.",
+
+                    estadoCorreo = resultado.EstadoCorreo?.ToString(),
 
                     reserva = new
                     {

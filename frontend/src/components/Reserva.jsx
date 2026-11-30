@@ -2,7 +2,8 @@ import { filtrarLaboratoriosHabilitados } from "../utils/laboratorios";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../services/api";
 import { hoyComoTexto } from "../utils/disponibilidad";
-import { crearCuerpoReserva, mensajeConfirmacionReserva, mensajeErrorReserva, validarReserva } from "../utils/reserva";
+import { crearCuerpoReserva, errorCorreoReserva, mensajeConfirmacionReserva, mensajeCorreoReserva, mensajeErrorReserva, validarReserva } from "../utils/reserva";
+import CampoCorreoReserva from "./CampoCorreoReserva";
 import CampoHora from "./CampoHora";
 import AvisoHorario from "./AvisoHorario";
 import "./Formularios.css";
@@ -18,6 +19,7 @@ function Reserva({ usuario, datosIniciales = {}, laboratoriosIniciales, onVolver
         fecha: datosIniciales.fecha ?? "",
         horaInicio: datosIniciales.horaInicio ?? "",
         horaFin: datosIniciales.horaFin ?? "",
+        correo: "",
     });
     const habilitados = filtrarLaboratoriosHabilitados(reutilizar ? laboratoriosIniciales : laboratorios);
     const datosSeleccionados = {
@@ -73,6 +75,8 @@ function Reserva({ usuario, datosIniciales = {}, laboratoriosIniciales, onVolver
         evento.preventDefault();
         if (solicitudEnCurso.current || cargando || errorCarga || exito) return;
         const nuevosErrores = validarReserva(datosSeleccionados);
+        const errorCorreo = errorCorreoReserva(evento.currentTarget.elements.namedItem("correo"));
+        if (errorCorreo) nuevosErrores.correo = errorCorreo;
         setErrores(nuevosErrores);
         setError("");
         if (Object.keys(nuevosErrores).length > 0) return;
@@ -88,12 +92,16 @@ function Reserva({ usuario, datosIniciales = {}, laboratoriosIniciales, onVolver
                 const cuerpo = await respuesta.json().catch(() => null);
                 const laboratorio = habilitados.find(
                     (lab) => String(lab.id) === String(datos.laboratorioId));
-                setConfirmacion(mensajeConfirmacionReserva(cuerpo?.reserva, laboratorio?.nombre));
+                setConfirmacion([
+                    mensajeConfirmacionReserva(cuerpo?.reserva, laboratorio?.nombre),
+                    mensajeCorreoReserva(cuerpo?.estadoCorreo),
+                ].filter(Boolean).join(" "));
                 setExito(true);
             } else {
                 const detalle = respuesta.status === 400
                     ? await respuesta.json().catch(() => null) : null;
-                setError(mensajeErrorReserva(respuesta.status, detalle));
+                if (detalle?.errores?.correo) setErrores({ correo: detalle.errores.correo });
+                else setError(mensajeErrorReserva(respuesta.status, detalle));
             }
         } catch {
             setError(mensajeErrorReserva());
@@ -135,6 +143,10 @@ function Reserva({ usuario, datosIniciales = {}, laboratoriosIniciales, onVolver
                     <label htmlFor="reserva-responsable">Responsable</label>
                     <input id="reserva-responsable" value={usuario?.nombre ?? ""} readOnly />
                 </div>
+
+                <CampoCorreoReserva id="reserva-correo" etiqueta="Correo para confirmación"
+                    valor={datos.correo} error={errores.correo} disabled={bloqueado}
+                    onChange={(valor) => cambiar("correo", valor)} />
 
                 {/* Laboratorio */}
                 <div className="reserva-campo reserva-ancho">

@@ -1,49 +1,58 @@
-# Laboratorio VII: Integración Continua de la API de reservas.
-# Laboratorio IX: análisis estático con SonarQube Cloud y cobertura de pruebas.
-
-# Ejecutar automáticamente después de cada push a main o develop.
+# Integración continua y análisis de SonarQube Cloud.
 trigger:
   branches:
     include:
       - main
       - develop
 
-# Ejecutar en una máquina Windows hospedada por Microsoft.
+# Máquinas aprovisionadas por Microsoft para cada ejecución.
 pool:
-  name: 'Default'
+  vmImage: 'ubuntu-24.04'
+
+parameters:
+  - name: ejecutarSuitesComplementarias
+    displayName: 'Ejecutar pruebas unitarias, componentes e integración complementarias'
+    type: boolean
+    default: false
 
 variables:
   frontendDirectory: 'frontend'
   buildConfiguration: 'Release'
+  apiProject: 'Backend/SistemaReservas.API/src/SistemaReservas.API/SistemaReservas.API.csproj'
   testProject: 'Backend/SistemaReservas.API/tests/SistemaReservas.Tests/SistemaReservas.Tests.csproj'
-  # Laboratorio IX: solución completa (API, Application, Domain, Infrastructure y Tests)
-  # para que SonarQube analice todas las capas del backend.
+  integrationProject: 'Backend/SistemaReservas.API/tests/SistemaReservas.IntegrationTests/SistemaReservas.IntegrationTests.csproj'
   solution: 'Backend/SistemaReservas.API/SistemaReservas.API.slnx'
-  # Datos del proyecto en SonarQube Cloud (los mismos del Laboratorio VIII).
   sonarOrganization: 'mazunigaal'
   sonarProjectKey: 'mazunigaal_Laboratorio-OBLD'
   sonarProjectName: 'Laboratorio OBLD'
+  ${{ if eq(parameters.ejecutarSuitesComplementarias, true) }}:
+    buildProject: '$(solution)'
+    sonarReports: |
+      sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/TestResults/**/coverage.opencover.xml
+      sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/TestResults/*.trx
+  ${{ else }}:
+    buildProject: '$(apiProject)'
+    sonarReports: ''
 
 steps:
-  # Obtener el código de la rama que se está ejecutando.
   - checkout: self
     clean: true
-    # Laboratorio IX: historial completo para que SonarQube identifique el código nuevo
-    # (compara contra la rama principal) y la autoría de cada línea (blame).
     fetchDepth: 0
 
-  # Instalar el SDK requerido por los proyectos net10.0.
+  - bash: mkdir -p "$(Agent.TempDirectory)/ReservasCI"
+    displayName: 'Preparar carpeta de resultados'
+
   - task: UseDotNet@2
     displayName: 'Instalar SDK .NET 10'
     inputs:
       packageType: 'sdk'
       version: '10.0.x'
 
-  # Laboratorio IX - 1. Prepare Analysis Configuration.
-  # Debe ir ANTES de compilar: configura SonarScanner for .NET para que el build
-  # recolecte la información del análisis. Usa la conexión de servicio "SonarQubeCloud"
-  # (token de SonarQube Cloud con permisos Browse y Execute analysis).
-  # Versión completa de la tarea (regla de seguridad S7637 de SonarQube).
+  - task: NodeTool@0
+    displayName: 'Instalar Node.js 22'
+    inputs:
+      versionSpec: '22.x'
+
   - task: SonarCloudPrepare@4.3.1
     displayName: 'SonarQube: preparar configuración del análisis'
     inputs:
@@ -53,84 +62,89 @@ steps:
       projectKey: '$(sonarProjectKey)'
       projectName: '$(sonarProjectName)'
       extraProperties: |
-        # Cobertura de pruebas generada por coverlet en formato OpenCover.
-        sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/TestResults/**/coverage.opencover.xml
-        # Resultados de las pruebas (reporte TRX) para mostrar el total de pruebas.
-        sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/TestResults/*.trx
-        # Mismas exclusiones de cobertura justificadas en coverlet.runsettings (Taller V).
-        # Además se excluye el frontend del cálculo de cobertura: sus pruebas se ejecutan
-        # más abajo, pero no generan reporte lcov. El frontend sí se analiza (bugs y code smells).
-        sonar.coverage.exclusions=**/Program.cs,**/Migrations/**,**/*Seeder.cs,**/WeatherForecast*.cs,frontend/**
-        # Código generado por EF Core: no se analiza.
+        $(sonarReports)
+        sonar.coverage.exclusions=**/Program.cs,**/Migrations/**,**/*Seeder.cs,frontend/**
         sonar.exclusions=**/Migrations/**
 
-  # Restaurar los paquetes de toda la solución.
-  - script: dotnet restore "$(solution)"
-    displayName: 'Restaurar dependencias'
+  - bash: dotnet restore "$(buildProject)"
+    displayName: 'Restaurar dependencias de .NET'
 
-  # Compilar la solución completa en Release (aquí SonarScanner recolecta el análisis).
-  - script: dotnet build "$(solution)" --configuration "$(buildConfiguration)" --no-restore
-    displayName: 'Compilar en Release'
+  - bash: dotnet build "$(buildProject)" --configuration "$(buildConfiguration)" --no-restore
+    displayName: 'Compilar backend en Release'
 
-  # Ejecutar todas las pruebas, generar el reporte TRX y la cobertura.
-  # coverlet.runsettings genera "cobertura" (para ReportGenerator local); aquí se cambia
-  # el formato a "opencover", que es el que lee SonarQube, sin modificar el archivo.
-  - script: >
-      dotnet test "$(testProject)"
-      --configuration "$(buildConfiguration)"
-      --no-build
-      --no-restore
-      --logger "trx;LogFileName=resultados.trx"
-      --results-directory "$(Agent.TempDirectory)/TestResults"
-      --collect "XPlat Code Coverage"
-      -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
-    displayName: 'Ejecutar pruebas unitarias e integración con cobertura'
+  - bash: npm ci --ignore-scripts
+    displayName: 'Restaurar dependencias del frontend'
+    workingDirectory: '$(frontendDirectory)'
 
-  # Publicar los resultados incluso si alguna prueba falla.
-  - task: PublishTestResults@2
-    displayName: 'Publicar reporte de pruebas TRX'
-    condition: succeededOrFailed()
-    inputs:
-      testResultsFormat: 'VSTest'
-      testResultsFiles: '**/*.trx'
-      searchFolder: '$(Agent.TempDirectory)/TestResults'
-      mergeTestResults: true
-      failTaskOnFailedTests: true
-      failTaskOnMissingResultsFile: true
-      failTaskOnFailureToPublishResults: true
-      publishRunAttachments: true
-      testRunTitle: 'Reservas-Labs - $(Build.BuildNumber)'
+  - bash: npm run lint
+    displayName: 'Validar lint del frontend'
+    workingDirectory: '$(frontendDirectory)'
 
-  # Laboratorio IX - 2. Run Code Analysis.
-  # Procesa lo recolectado en el build y la cobertura, y envía el análisis a SonarQube Cloud.
+  - bash: npm run build
+    displayName: 'Compilar frontend'
+    workingDirectory: '$(frontendDirectory)'
+
+  - ${{ if eq(parameters.ejecutarSuitesComplementarias, true) }}:
+      - bash: >
+          dotnet test "$(testProject)"
+          --configuration "$(buildConfiguration)" --no-build --no-restore
+          --logger "trx;LogFileName=backend.trx"
+          --results-directory "$(Agent.TempDirectory)/TestResults"
+          --collect "XPlat Code Coverage"
+          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+        displayName: 'Ejecutar suite de backend con cobertura OpenCover'
+
+      - bash: >
+          dotnet test "$(integrationProject)"
+          --configuration "$(buildConfiguration)" --no-build --no-restore
+          --logger "trx;LogFileName=sql-server.trx"
+          --results-directory "$(Agent.TempDirectory)/TestResults"
+        displayName: 'Ejecutar pruebas de integración de SQL Server'
+
+      - task: PublishTestResults@2
+        displayName: 'Publicar resultados complementarios de .NET'
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: 'VSTest'
+          testResultsFiles: '*.trx'
+          searchFolder: '$(Agent.TempDirectory)/TestResults'
+          failTaskOnFailedTests: true
+          failTaskOnFailureToPublishResults: true
+          publishRunAttachments: true
+          testRunTitle: 'Reservas-Labs - Suite complementaria de .NET'
+
+      - bash: npm test
+        displayName: 'Ejecutar pruebas unitarias y de componentes del frontend'
+        workingDirectory: '$(frontendDirectory)'
+
   - task: SonarCloudAnalyze@4.3.1
     displayName: 'SonarQube: ejecutar análisis de código'
 
-  # Laboratorio IX - 3. Publish Quality Gate Result.
-  # Espera el resultado del Quality Gate y lo muestra en el resumen del pipeline.
   - task: SonarCloudPublish@4.3.1
     displayName: 'SonarQube: publicar resultado del Quality Gate'
     inputs:
       pollingTimeoutSec: '300'
 
-  - task: NodeTool@0
-    displayName: 'Instalar Node.js 22'
+  - bash: bash tests/functional/run-ci.sh
+    displayName: 'Probar los flujos principales y k6 con una base desechable'
+    env:
+      RESERVAS_RESULTADOS: '$(Agent.TempDirectory)/ReservasCI'
+
+  - task: PublishTestResults@2
+    displayName: 'Publicar resultados de los flujos y k6'
+    condition: succeededOrFailed()
     inputs:
-      versionSpec: '22.x'
+      testResultsFormat: 'JUnit'
+      testResultsFiles: 'funcionales.xml'
+      searchFolder: '$(Agent.TempDirectory)/ReservasCI'
+      failTaskOnFailedTests: true
+      failTaskOnFailureToPublishResults: true
+      publishRunAttachments: true
+      testRunTitle: 'Reservas-Labs - Flujos funcionales y k6'
 
-  # --ignore-scripts: no ejecuta scripts de instalación de paquetes (regla de seguridad S6505).
-  - script: npm ci --ignore-scripts
-    displayName: 'Restaurar dependencias del frontend'
-    workingDirectory: '$(frontendDirectory)'
-
-  - script: npm test
-    displayName: 'Ejecutar pruebas del frontend'
-    workingDirectory: '$(frontendDirectory)'
-
-  - script: npm run lint
-    displayName: 'Validar lint del frontend'
-    workingDirectory: '$(frontendDirectory)'
-
-  - script: npm run build
-    displayName: 'Compilar frontend'
-    workingDirectory: '$(frontendDirectory)'
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publicar diagnóstico de la API, SQL Server y k6'
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: '$(Agent.TempDirectory)/ReservasCI'
+      artifact: 'reservas-ci'

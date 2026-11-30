@@ -26,8 +26,11 @@ namespace SistemaReservas.Infrastructure
             services.AddScoped<IUsuarioRepository, UsuarioRepository>();
             services.AddScoped<ILaboratorioRepository, LaboratorioRepository>();
             services.AddScoped<IDisponibilidadRepository, DisponibilidadRepository>();
+            services.AddScoped<IHorarioAdminRepository, HorarioAdminRepository>();
+            services.AddScoped<IEscrituraHorarios, EscrituraHorarios>();
             services.AddScoped<IReservaRepository, ReservaRepository>();
             services.AddScoped<IPasswordHashService, PasswordHashService>();
+            services.AddSingleton<ICorreoReservaService, CorreoReservaService>();
 
             services.AddSingleton<ITokenService, JwtTokenService>();
             services.AddScoped<IDatabaseInitializer, EfDatabaseInitializer>();

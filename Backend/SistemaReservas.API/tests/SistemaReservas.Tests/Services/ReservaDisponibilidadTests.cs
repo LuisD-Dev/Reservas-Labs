@@ -24,7 +24,10 @@ namespace SistemaReservas.Tests.Services
 
         public ReservaDisponibilidadTests()
         {
-            _laboratorios.ObtenerPorIdAsync(1).Returns(new Laboratorio { Id = 1, Estado = ReglasEstadoLaboratorio.Habilitado });
+            _laboratorios.ObtenerPorIdAsync(1).Returns(new Laboratorio
+            {
+                Id = 1, Nombre = "Laboratorio de prueba", Estado = ReglasEstadoLaboratorio.Habilitado
+            });
             _horarios.ObtenerPorLaboratorioAsync(1).Returns(new List<Disponibilidad>
             {
                 new() { Id = 10, LaboratorioId = 1, Fecha = Fecha.ToDateTime(TimeOnly.MinValue),
@@ -126,6 +129,40 @@ namespace SistemaReservas.Tests.Services
         }
 
         private ReservaService Servicio() => ReservaServiceFactory.Crear(_reservas, _reloj, _mapper, _verificacion);
+
+        [Fact]
+        public async Task Crear_CorreoInvalido_RechazaAntesDeGuardar()
+        {
+            var resultado = await Servicio().CrearAsync(7, Solicitud() with { Correo = "correo-invalido" });
+
+            Assert.False(resultado.Exitoso);
+            Assert.Contains("correo", resultado.Errores.Keys);
+            await _reservas.DidNotReceive().CrearAsync(Arg.Any<Reserva>());
+        }
+
+        [Fact]
+        public async Task Crear_FallaElCorreo_ConservaLaReservaYReportaElFallo()
+        {
+            var correo = Substitute.For<ICorreoReservaService>();
+            var solicitada = Solicitud() with { Correo = "responsable@reservas.test" };
+            correo.EnviarConfirmacionAsync(Arg.Any<ConfirmacionCorreoReserva>())
+                .Returns(EstadoCorreoReserva.Error);
+            var servicio = ReservaServiceFactory.Crear(_reservas, _reloj, _mapper, _verificacion,
+                laboratorios: _laboratorios, correo: correo);
+
+            var resultado = await servicio.CrearAsync(7, solicitada);
+
+            Assert.True(resultado.Exitoso);
+            Assert.Equal(EstadoCorreoReserva.Error, resultado.EstadoCorreo);
+            var confirmacion = new ConfirmacionCorreoReserva(solicitada.Correo!, 25,
+                "Laboratorio de prueba", Fecha, TimeSpan.FromHours(9), TimeSpan.FromHours(10));
+            Received.InOrder(() =>
+            {
+                _ = _reservas.CrearAsync(Arg.Is<Reserva>(reserva => reserva.UsuarioId == 7));
+                _ = correo.EnviarConfirmacionAsync(confirmacion);
+            });
+        }
+
         private static CrearReservaRequest Solicitud() => new(1, Fecha, TimeSpan.FromHours(9), TimeSpan.FromHours(10));
         private static Reserva Existente(string estado, int laboratorio) => new()
         {

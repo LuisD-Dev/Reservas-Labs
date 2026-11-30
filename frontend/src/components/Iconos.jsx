@@ -25,6 +25,18 @@ const ICONOS = {
             <rect x="16" y="9" width="4" height="11" rx="1" />
         </>
     ),
+    usuarios: (
+        <>
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M19 8v6M16 11h6" />
+        </>
+    ),
+    horarios: (
+        <>
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4M12 12v4h3" />
+        </>
+    ),
 };
 
 function Icono({ nombre, tamano = 24 }) {

@@ -7,12 +7,35 @@ export function validarReserva(datos, hoy) {
     return validarSolicitud(datos, hoy);
 }
 
-export function crearCuerpoReserva({ laboratorioId, fecha, horaInicio, horaFin }) {
+export function crearCuerpoReserva({ laboratorioId, fecha, horaInicio, horaFin, correo }) {
     const conSegundos = (hora) => hora.length === 5 ? `${hora}:00` : hora;
     return {
         laboratorioId: Number(laboratorioId), fecha,
-        horaInicio: conSegundos(horaInicio), horaFin: conSegundos(horaFin)
+        horaInicio: conSegundos(horaInicio), horaFin: conSegundos(horaFin),
+        ...(correo?.trim() ? { correo: correo.trim() } : {}),
     };
+}
+
+export function errorCorreoReserva(campo) {
+    if (!campo.value.trim()) return "Ingresa el correo de confirmación.";
+    if (!campo.validity.valid) return "Ingresa un correo electrónico válido.";
+    return "";
+}
+
+export function mensajeCorreoReserva(estado) {
+    switch (estado) {
+        case "Enviado":
+            return "Se envió el correo de confirmación.";
+        case "GuardadoLocalmente":
+            return "La confirmación se guardó en el buzón local de pruebas.";
+        case "SinConfigurar":
+            return "El envío de correo está pendiente de configuración.";
+        case "DestinatarioInvalido":
+        case "Error":
+            return "Falló el envío del correo de confirmación.";
+        default:
+            return "";
+    }
 }
 
 export function mensajeErrorReserva(status, datos) {

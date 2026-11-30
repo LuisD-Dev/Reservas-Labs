@@ -9,6 +9,7 @@ import {
     tipoEstado,
 } from "../utils/misReservas";
 import { cancelarConConfirmacion, puedeCancelarReserva, resultadoCancelacion } from "../utils/cancelarReserva";
+import { errorCorreoReserva, mensajeCorreoReserva } from "../utils/reserva";
 import {
     FILTROS_INICIALES,
     RUTA_CREAR_RESERVA_GESTION,
@@ -24,13 +25,14 @@ import {
     validarReservaGestion,
 } from "../utils/gestionReservas";
 import CampoHora from "./CampoHora";
+import CampoCorreoReserva from "./CampoCorreoReserva";
 import AvisoHorario from "./AvisoHorario";
 import "./Formularios.css";
 import "./Reserva.css";
 import "./MisReservas.css";
 import "./GestionReservas.css";
 
-const DATOS_INICIALES = { username: "", laboratorioId: "", fecha: "", horaInicio: "", horaFin: "" };
+const DATOS_INICIALES = { username: "", correo: "", laboratorioId: "", fecha: "", horaInicio: "", horaFin: "" };
 
 // Formulario para registrar una reserva a nombre de otro usuario.
 // Las reglas de horario son las mismas de "Registrar reserva"; el backend vuelve a validarlas.
@@ -92,6 +94,8 @@ function FormularioNuevaReserva({ onRegistrada, onCerrar }) {
         if (solicitudEnCurso.current || cargando || errorCarga) return;
 
         const nuevosErrores = validarReservaGestion(datos);
+        const errorCorreo = errorCorreoReserva(evento.currentTarget.elements.namedItem("correo"));
+        if (errorCorreo) nuevosErrores.correo = errorCorreo;
         setErrores(nuevosErrores);
         setError("");
         if (Object.keys(nuevosErrores).length > 0) return;
@@ -107,11 +111,15 @@ function FormularioNuevaReserva({ onRegistrada, onCerrar }) {
             if (respuesta.status === 201) {
                 const cuerpo = await respuesta.json().catch(() => null);
                 const laboratorio = laboratorios.find((lab) => String(lab.id) === String(datos.laboratorioId));
-                onRegistrada(mensajeConfirmacionGestion(cuerpo?.reserva, laboratorio?.nombre));
+                onRegistrada([
+                    mensajeConfirmacionGestion(cuerpo?.reserva, laboratorio?.nombre),
+                    mensajeCorreoReserva(cuerpo?.estadoCorreo),
+                ].filter(Boolean).join(" "));
                 return;
             }
             const detalle = respuesta.status === 400 ? await respuesta.json().catch(() => null) : null;
-            setError(mensajeErrorCrearGestion(respuesta.status, detalle));
+            if (detalle?.errores?.correo) setErrores({ correo: detalle.errores.correo });
+            else setError(mensajeErrorCrearGestion(respuesta.status, detalle));
         } catch {
             setError(mensajeErrorCrearGestion());
         } finally {
@@ -144,6 +152,10 @@ function FormularioNuevaReserva({ onRegistrada, onCerrar }) {
                         onChange={(e) => cambiar("username", e.target.value)} />
                     {errores.username && <span className="reserva-error" id="error-gestion-username" role="alert">{errores.username}</span>}
                 </div>
+
+                <CampoCorreoReserva id="gestion-correo" etiqueta="Correo del responsable"
+                    valor={datos.correo} error={errores.correo} disabled={bloqueado}
+                    onChange={(valor) => cambiar("correo", valor)} />
 
                 <div className="reserva-campo reserva-ancho">
                     <label htmlFor="gestion-laboratorioId">Laboratorio</label>

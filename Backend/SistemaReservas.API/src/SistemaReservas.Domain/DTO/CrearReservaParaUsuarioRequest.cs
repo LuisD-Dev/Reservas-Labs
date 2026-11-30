@@ -6,6 +6,7 @@ namespace SistemaReservas.Domain.DTO
         int? LaboratorioId,
         DateOnly? Fecha,
         TimeSpan? HoraInicio,
-        TimeSpan? HoraFin
+        TimeSpan? HoraFin,
+        string? Correo = null
     );
 }

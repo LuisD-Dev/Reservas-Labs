@@ -1,0 +1,1 @@
+tests/functional/*.sh text eol=lf

@@ -227,3 +227,27 @@
     font-size: 13px;
     font-weight: 500;
 }
+
+.labs-herramientas,
+.labs-alta-confirmada,
+.labs-alta-botones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.labs-herramientas {
+    justify-content: space-between;
+}
+
+.labs-alta {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+
+.labs-alta h2 {
+    margin: 0;
+    font-size: 18px;
+}
